@@ -1,11 +1,12 @@
 ## Interface: 16001
 ## Title: Always Tracking
-## Notes: Keeps your tracking on (herbs, minerals, hunter tracks and more): checks it every few minutes and turns it back on shortly after you are resurrected.
+## Notes: Keeps your tracking on (herbs, minerals, hunter tracks and more, chosen per character): checks it every few minutes and turns it back on shortly after you are resurrected.
 ## Author: emmanuel-h
 ## Version: @project-version@
 ## Category: Professions
 ## IconTexture: Interface\Icons\INV_Misc_Flower_02
 ## SavedVariables: AlwaysTrackingDB
+## SavedVariablesPerCharacter: AlwaysTrackingCharDB
 ## X-License: MIT
 ## X-Website: https://github.com/emmanuel-h/AlwaysTracking
 ## X-Curse-Project-ID: 1798191

@@ -17,9 +17,9 @@ for rank, kind in ipairs(KIND_ORDER) do
   for spellID in pairs(KINDS[kind].spells) do KIND_BY_SPELL[spellID] = kind end
 end
 
+-- Account-wide settings. The tracking choice is per character, in AlwaysTrackingCharDB.
 local DEFAULTS = {
   enabled = true,
-  tracker = "herbs",
   interval = 5,      -- minutes between checks
   rezDelay = 10,     -- seconds to wait after resurrection, time to buff up
   override = false,  -- also replace another tracking that is on
@@ -30,6 +30,7 @@ local RETRY = 2            -- seconds between retries while a check waits (comba
 local VERIFY = 1.5         -- seconds after SetTracking before checking that it took
 local MISSES_TO_INPUT = 2  -- timed attempts that silently fail before moving to key press mode
 local LOGIN_DELAY = 3
+local FALLBACK_KEY = "herbs"
 
 -- Blizzard's movement and click bindings. If the client refuses SetTracking from a timer, the
 -- attempt waits for the next of these, where the player's own key press or click allows it.
@@ -39,7 +40,7 @@ local INPUT_FUNCTIONS = {
   "TurnOrActionStart", "CameraOrSelectOrMoveStart",
 }
 
-local db
+local db, charDB
 local ticker, retryTicker
 local pending = false    -- tracking is off and should be turned on as soon as nothing stops it
 local applying = false   -- inside our own SetTracking call
@@ -77,14 +78,26 @@ local function Label(key)
   return name or ("spell " .. tostring(spellID))
 end
 
-local function CurrentKey()
-  return db.tracker
-end
-
 local function Matches(key, info)
   local kind = KINDS[key]
   if kind then return kind.spells[info.spellID] or info.name == kind.label end
   return info.spellID ~= nil and info.spellID == SpellOf(key)
+end
+
+-- Until a character picks a tracking, it keeps the first gathering kind it knows, so a miner
+-- starts on Find Minerals. Hunter tracks and the like are only ever kept on by choice.
+local function AutoKey()
+  local best
+  for index = 1, C_Minimap.GetNumTrackingTypes() do
+    local info = C_Minimap.GetTrackingInfo(index)
+    local kind = info and info.type == "spell" and KIND_BY_SPELL[info.spellID]
+    if kind and (not best or KIND_RANK[kind] < KIND_RANK[best]) then best = kind end
+  end
+  return best or FALLBACK_KEY
+end
+
+local function CurrentKey()
+  return charDB.tracker or AutoKey()
 end
 
 -- Indices shift when the player learns or forgets a tracking spell, so every look starts afresh.
@@ -284,11 +297,19 @@ local function InitDB()
   for key, value in pairs(DEFAULTS) do
     if db[key] == nil then db[key] = value end
   end
-  if not IsValidKey(db.tracker) then db.tracker = DEFAULTS.tracker end
+
+  AlwaysTrackingCharDB = AlwaysTrackingCharDB or {}
+  charDB = AlwaysTrackingCharDB
+  -- Before 1.1 the choice was account-wide in db.tracker. A character with no choice of its own
+  -- inherits it, unless it was the old default, which AutoKey now improves on.
+  if charDB.tracker == nil and db.tracker ~= FALLBACK_KEY and IsValidKey(db.tracker) then
+    charDB.tracker = db.tracker
+  end
+  if charDB.tracker ~= nil and not IsValidKey(charDB.tracker) then charDB.tracker = nil end
 end
 
--- Options panel, in the game's Options > AddOns. Every control is a proxy over db, so the panel
--- and the slash commands change the same saved values.
+-- Options panel, in the game's Options > AddOns. Every control is a proxy over db or charDB, so
+-- the panel and the slash commands change the same saved values.
 local settingsCategory
 
 local function AddSetting(key, name, onChange)
@@ -331,8 +352,14 @@ local function RegisterOptions()
 
   Settings.CreateCheckbox(settingsCategory, AddSetting("enabled", "Enabled", Recheck),
     "Keep the chosen tracking on.")
-  Settings.CreateDropdown(settingsCategory, AddSetting("tracker", "Tracking", Recheck), TrackerOptions,
-    "Which tracking to keep on.")
+  local tracker = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_TRACKER", "string",
+    "Tracking (This Character)", FALLBACK_KEY, CurrentKey,
+    function(value)
+      charDB.tracker = value
+      Recheck()
+    end)
+  Settings.CreateDropdown(settingsCategory, tracker, TrackerOptions,
+    "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.")
   AddSlider("interval", "Check Every", 1, 60, "min",
     "How often to check that the tracking is still on.", StartTicker)
   AddSlider("rezDelay", "Wait After Resurrection", 0, 120, "sec",
@@ -440,7 +467,8 @@ local function PrintHelp()
   Print("  /at - status")
   Print("  /at options - open the options panel")
   Print("  /at on | off - turn the addon on or off")
-  Print("  /at track <name> - which tracking to keep on, such as herbs, minerals or beasts")
+  Print("  /at track <name> - this character's tracking, such as herbs, minerals or beasts")
+  Print("  /at track auto - go back to the first gathering tracking this character knows")
   Print("  /at interval <minutes> - how often to check (1-60)")
   Print("  /at rezdelay <seconds> - wait after resurrection before tracking (0-120)")
   Print("  /at now - check right away")
@@ -461,9 +489,9 @@ SlashCmdList.ALWAYSTRACKING = function(input)
     Check("manual")
     PrintStatus()
   elseif cmd == "track" or cmd == "tracker" then
-    local key = arg ~= "" and FindTracker(arg)
-    if key then
-      db.tracker = key
+    local key = arg ~= "" and arg ~= "auto" and FindTracker(arg)
+    if arg == "auto" or key then
+      charDB.tracker = key or nil
       Check("manual")
       PrintStatus()
     else
