@@ -10,7 +10,8 @@ hunter tracks, or any other tracking spell your character knows.
 - Turns it back on 10 seconds after you are resurrected (time to buff up), and after login or `/reload`.
 - Waits out combat, casting, flights and the global cooldown, then retries.
 - Stays off in battlegrounds and arenas.
-- Leaves another tracking you picked yourself alone (unless override is on).
+- Leaves another tracking you picked yourself alone (unless override is on). Choosing a tracking in
+  the options or with `/at track` switches to it right away.
 
 ## Options
 

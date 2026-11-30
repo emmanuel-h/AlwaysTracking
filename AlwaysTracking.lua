@@ -47,6 +47,8 @@ local applying = false   -- inside our own SetTracking call
 local verifying = false  -- waiting to see whether the last call took
 local inputMode = false  -- timed calls are refused: act on the player's next key press
 local blocked = false    -- refused on key presses too: give up until /reload
+local switching = false  -- the player just chose a tracking: replace the one that is on
+local appliedKey         -- the choice the last SetTracking call was for
 local misses = 0
 local resurrectedAt = -math.huge
 local status = "starting"
@@ -166,7 +168,7 @@ end
 -- clears.
 local function WaitReason(wanted, active)
   if not wanted then return "this character doesn't know " .. Label(CurrentKey()), true end
-  if active and not db.override then return (active.name or "another tracking") .. " is on", true end
+  if active and not db.override and not switching then return (active.name or "another tracking") .. " is on", true end
   if blocked then return "Blizzard blocks it until you /reload", true end
   if InPvPInstance() then return "in a battleground or arena", true end
   if UnitIsDeadOrGhost("player") then return "dead", true end
@@ -184,6 +186,14 @@ local function StopRetry()
 end
 
 local Check
+
+-- A choice made in the panel or with /at track takes effect at once, replacing the tracking
+-- that is on. nil goes back to the automatic choice.
+local function Choose(key)
+  charDB.tracker = key
+  switching = true
+  Check("manual")
+end
 
 local function StartRetry()
   if not retryTicker and not inputMode then
@@ -206,12 +216,17 @@ end
 
 local function Verify()
   verifying = false
+  -- The player chose another tracking meanwhile: try that one, without counting a miss.
+  if appliedKey ~= CurrentKey() then
+    Check("retry")
+    return
+  end
   local wanted = ReadTracking()
   if wanted and wanted.active then
-    pending, misses = false, 0
+    if db.verbose then Print(Label(CurrentKey()) .. (switching and " turned on." or " turned back on.")) end
+    pending, misses, switching = false, 0, false
     StopRetry()
     status = Label(CurrentKey()) .. " is on"
-    if db.verbose then Print(Label(CurrentKey()) .. " turned back on.") end
     return
   end
   if not inputMode and not blocked then
@@ -225,6 +240,7 @@ local function Verify()
 end
 
 local function Apply(wanted)
+  appliedKey = CurrentKey()
   applying = true
   local ok, err = pcall(C_Minimap.SetTracking, wanted.index, true)
   applying = false
@@ -236,7 +252,7 @@ end
 function Check(source)
   if applying or verifying then return end
   if not db.enabled then
-    pending = false
+    pending, switching = false, false
     StopRetry()
     status = "disabled"
     return
@@ -244,7 +260,7 @@ function Check(source)
 
   local wanted, active = ReadTracking()
   if wanted and wanted.active then
-    pending = false
+    pending, switching = false, false
     StopRetry()
     status = Label(CurrentKey()) .. " is on"
     return
@@ -252,7 +268,7 @@ function Check(source)
 
   local reason, lasting = WaitReason(wanted, active)
   if lasting then
-    pending = false
+    pending, switching = false, false
     StopRetry()
     status = reason
     return
@@ -354,10 +370,7 @@ local function RegisterOptions()
     "Keep the chosen tracking on.")
   local tracker = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_TRACKER", "string",
     "Tracking (This Character)", FALLBACK_KEY, CurrentKey,
-    function(value)
-      charDB.tracker = value
-      Recheck()
-    end)
+    Choose)
   Settings.CreateDropdown(settingsCategory, tracker, TrackerOptions,
     "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.")
   AddSlider("interval", "Check Every", 1, 60, "min",
@@ -491,8 +504,7 @@ SlashCmdList.ALWAYSTRACKING = function(input)
   elseif cmd == "track" or cmd == "tracker" then
     local key = arg ~= "" and arg ~= "auto" and FindTracker(arg)
     if arg == "auto" or key then
-      charDB.tracker = key or nil
-      Check("manual")
+      Choose(key or nil)
       PrintStatus()
     else
       if arg ~= "" then Print("no tracking matches '" .. arg .. "'.") end
