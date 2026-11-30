@@ -24,6 +24,7 @@ local DEFAULTS = {
   rezDelay = 10,     -- seconds to wait after resurrection, time to buff up
   override = false,  -- also replace another tracking that is on
   verbose = true,    -- say so in chat when tracking is turned back on
+  unlearned = false, -- also offer gathering tracking the character hasn't learned yet
 }
 
 local RETRY = 2            -- seconds between retries while a check waits (combat, casting, cooldown)
@@ -49,6 +50,7 @@ local inputMode = false  -- timed calls are refused: act on the player's next ke
 local blocked = false    -- refused on key presses too: give up until /reload
 local switching = false  -- the player just chose a tracking: replace the one that is on
 local appliedKey         -- the choice the last SetTracking call was for
+local waitingToLearn = false  -- the chosen tracking isn't known yet: check when spells change
 local misses = 0
 local resurrectedAt = -math.huge
 local status = "starting"
@@ -117,18 +119,30 @@ local function ReadTracking()
   return wanted, active
 end
 
--- The tracking spells this character knows, one entry per key: gathering kinds first, then the
--- others by name.
-local function KnownTrackers()
-  local list, seen = {}, {}
+-- The tracking a character can choose, one entry per key: the gathering kinds, then the other
+-- tracking spells it knows, by name. With the unlearned option, every gathering kind is offered,
+-- so a character can pick one before learning it.
+local function TrackerChoices()
+  local list, byKey = {}, {}
+  for _, kind in ipairs(KIND_ORDER) do
+    local choice = { key = kind, label = KINDS[kind].label, known = false }
+    list[#list + 1], byKey[kind] = choice, choice
+  end
   for index = 1, C_Minimap.GetNumTrackingTypes() do
     local info = C_Minimap.GetTrackingInfo(index)
     if info and info.type == "spell" and info.spellID then
       local key = KeyForSpell(info.spellID)
-      if not seen[key] then
-        seen[key] = true
-        list[#list + 1] = { key = key, label = KINDS[key] and KINDS[key].label or info.name or Label(key) }
+      if byKey[key] then
+        byKey[key].known = true
+      else
+        local choice = { key = key, label = info.name or Label(key), known = true }
+        list[#list + 1], byKey[key] = choice, choice
       end
+    end
+  end
+  if not db.unlearned then
+    for i = #list, 1, -1 do
+      if not list[i].known then table.remove(list, i) end
     end
   end
   table.sort(list, function(a, b)
@@ -167,7 +181,7 @@ end
 -- something, or an event (zoning, resurrection) checks again; a passing one is retried until it
 -- clears.
 local function WaitReason(wanted, active)
-  if not wanted then return "this character doesn't know " .. Label(CurrentKey()), true end
+  if not wanted then return "this character doesn't know " .. Label(CurrentKey()) .. " yet", true end
   if active and not db.override and not switching then return (active.name or "another tracking") .. " is on", true end
   if blocked then return "Blizzard blocks it until you /reload", true end
   if InPvPInstance() then return "in a battleground or arena", true end
@@ -259,6 +273,7 @@ function Check(source)
   end
 
   local wanted, active = ReadTracking()
+  waitingToLearn = wanted == nil
   if wanted and wanted.active then
     pending, switching = false, false
     StopRetry()
@@ -268,7 +283,8 @@ function Check(source)
 
   local reason, lasting = WaitReason(wanted, active)
   if lasting then
-    pending, switching = false, false
+    -- A choice made before learning it still switches over once it is learned.
+    pending, switching = false, switching and wanted == nil
     StopRetry()
     status = reason
     return
@@ -347,14 +363,14 @@ local function AddSlider(key, name, minimum, maximum, unit, tooltip, onChange)
   Settings.CreateSlider(settingsCategory, AddSetting(key, name, onChange), options, tooltip)
 end
 
--- Built each time the dropdown opens, from the spells this character knows. A choice this
--- character doesn't know stays listed, so the dropdown never shows a blank.
+-- Built each time the dropdown opens, from the spells this character knows. A current choice that
+-- isn't listed (a spell it forgot) is added, so the dropdown never shows a blank.
 local function TrackerOptions()
   local container = Settings.CreateControlTextContainer()
   local current, listed = CurrentKey(), false
-  for _, tracker in ipairs(KnownTrackers()) do
-    container:Add(tracker.key, tracker.label)
-    if tracker.key == current then listed = true end
+  for _, choice in ipairs(TrackerChoices()) do
+    container:Add(choice.key, choice.known and choice.label or (choice.label .. " (not known)"))
+    if choice.key == current then listed = true end
   end
   if not listed then container:Add(current, Label(current) .. " (not known)") end
   return container:GetData()
@@ -373,6 +389,8 @@ local function RegisterOptions()
     Choose)
   Settings.CreateDropdown(settingsCategory, tracker, TrackerOptions,
     "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.")
+  Settings.CreateCheckbox(settingsCategory, AddSetting("unlearned", "Offer Unlearned Tracking"),
+    "Also list Find Herbs, Find Minerals, Find Treasure and Find Fish when this character hasn't learned them. A choice it hasn't learned turns on as soon as it learns it.")
   AddSlider("interval", "Check Every", 1, 60, "min",
     "How often to check that the tracking is still on.", StartTicker)
   AddSlider("rezDelay", "Wait After Resurrection", 0, 120, "sec",
@@ -434,6 +452,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     events:RegisterEvent("PLAYER_UNGHOST")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+    events:RegisterEvent("SPELLS_CHANGED")
     events:RegisterEvent("ADDON_ACTION_BLOCKED")
     events:RegisterEvent("ADDON_ACTION_FORBIDDEN")
   elseif event == "PLAYER_ENTERING_WORLD" then
@@ -449,22 +468,33 @@ events:SetScript("OnEvent", function(_, event, ...)
   elseif event == "UPDATE_SHAPESHIFT_FORM" then
     -- A form can make the chosen tracking castable, such as Cat Form for Track Humanoids.
     Check("form")
+  elseif event == "SPELLS_CHANGED" then
+    -- Learning the chosen tracking, such as Find Minerals from a Mining trainer, turns it on.
+    if waitingToLearn then Check("learned") end
   else
     OnBlocked(event, ...)
   end
 end)
 
-local function KnownLabels()
+local function ChoiceLabels()
   local labels = {}
-  for _, tracker in ipairs(KnownTrackers()) do labels[#labels + 1] = tracker.label end
-  return #labels > 0 and table.concat(labels, ", ") or "none"
+  for _, choice in ipairs(TrackerChoices()) do
+    labels[#labels + 1] = choice.known and choice.label or (choice.label .. " (not known)")
+  end
+  return table.concat(labels, ", ")
 end
 
--- Matches a gathering kind ("herbs") or part of a known tracking's name ("beasts").
+local ALIASES = { herb = "herbs", ore = "minerals", mining = "minerals", herbalism = "herbs", fishing = "fish" }
+
+-- Matches a gathering kind ("herbs", "ore") or part of a tracking's name ("beasts"), among the
+-- choices offered.
 local function FindTracker(text)
-  if KINDS[text] then return text end
-  for _, tracker in ipairs(KnownTrackers()) do
-    if tracker.label:lower():find(text, 1, true) then return tracker.key end
+  local kind = KINDS[text] and text or ALIASES[text]
+  for _, choice in ipairs(TrackerChoices()) do
+    if choice.key == kind then return kind end
+  end
+  for _, choice in ipairs(TrackerChoices()) do
+    if choice.label:lower():find(text, 1, true) then return choice.key end
   end
 end
 
@@ -480,12 +510,13 @@ local function PrintHelp()
   Print("  /at - status")
   Print("  /at options - open the options panel")
   Print("  /at on | off - turn the addon on or off")
-  Print("  /at track <name> - this character's tracking, such as herbs, minerals or beasts")
+  Print("  /at track <name> - this character's tracking, such as herbs, ore or beasts")
   Print("  /at track auto - go back to the first gathering tracking this character knows")
   Print("  /at interval <minutes> - how often to check (1-60)")
   Print("  /at rezdelay <seconds> - wait after resurrection before tracking (0-120)")
   Print("  /at now - check right away")
   Print("  /at override - also replace another tracking that is on")
+  Print("  /at unlearned - toggle choosing gathering tracking this character hasn't learned yet")
   Print("  /at quiet - toggle the chat message when tracking is turned back on")
 end
 
@@ -508,7 +539,10 @@ SlashCmdList.ALWAYSTRACKING = function(input)
       PrintStatus()
     else
       if arg ~= "" then Print("no tracking matches '" .. arg .. "'.") end
-      Print("this character knows: " .. KnownLabels() .. ".")
+      Print("choose from: " .. ChoiceLabels() .. ".")
+      if (KINDS[arg] or ALIASES[arg]) and not db.unlearned then
+        Print("this character hasn't learned it; /at unlearned lets you choose it anyway.")
+      end
     end
   elseif cmd == "interval" then
     local minutes = tonumber(arg)
@@ -535,6 +569,9 @@ SlashCmdList.ALWAYSTRACKING = function(input)
     db.override = not db.override
     Check("manual")
     PrintStatus()
+  elseif cmd == "unlearned" then
+    db.unlearned = not db.unlearned
+    Print(db.unlearned and "unlearned gathering tracking can be chosen." or "only learned tracking can be chosen.")
   elseif cmd == "quiet" then
     db.verbose = not db.verbose
     Print(db.verbose and "chat message on." or "chat message off.")

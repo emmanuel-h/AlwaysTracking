@@ -6,6 +6,9 @@ hunter tracks, or any other tracking spell your character knows.
 - Checks every 5 minutes (configurable) and turns your chosen tracking back on if no tracking is active.
 - Each character keeps its own choice. Until you pick one, a character keeps the first gathering
   tracking it knows, so an herbalist gets Find Herbs and a miner Find Minerals.
+- With **Offer Unlearned Tracking** ticked, you can choose a gathering tracking the character
+  hasn't learned yet, such as Find Minerals before learning Mining. It turns on as soon as the
+  character learns it.
 - Tracking that needs a form, such as a druid's Track Humanoids, turns on when you enter that form.
 - Turns it back on 10 seconds after you are resurrected (time to buff up), and after login or `/reload`.
 - Waits out combat, casting, flights and the global cooldown, then retries.
@@ -17,8 +20,8 @@ hunter tracks, or any other tracking spell your character knows.
 
 Click **Always Tracking** in the addon compartment (the button at the top of the minimap), type
 `/at options`, or open Options > AddOns > Always Tracking. The panel sets this character's tracking,
-how often to check, how long to wait after resurrection, whether to replace another tracking, and
-the chat message.
+whether unlearned gathering tracking can be chosen, how often to check, how long to wait after
+resurrection, whether to replace another tracking, and the chat message.
 
 ## Commands
 
@@ -27,12 +30,13 @@ the chat message.
 | `/at` | Show status |
 | `/at options` | Open the options panel |
 | `/at on` / `/at off` | Turn the addon on or off |
-| `/at track <name>` | Choose this character's tracking: `herbs`, `minerals`, `treasure`, `fish`, or part of any tracking's name, such as `beasts`. With no name, lists the tracking this character knows |
+| `/at track <name>` | Choose this character's tracking: `herbs`, `minerals` (or `ore`), `treasure`, `fish`, or part of any tracking's name, such as `beasts`. With no name, lists the choices |
 | `/at track auto` | Go back to the first gathering tracking this character knows |
 | `/at interval <minutes>` | How often to check (1-60) |
 | `/at rezdelay <seconds>` | Wait after resurrection before tracking (0-120, default 10) |
 | `/at now` | Check right away |
 | `/at override` | Also replace another tracking that is on |
+| `/at unlearned` | Toggle choosing gathering tracking this character hasn't learned yet |
 | `/at quiet` | Toggle the chat message when tracking is turned back on |
 
 `/alwaystracking` works too.
