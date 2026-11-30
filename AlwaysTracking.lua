@@ -1,14 +1,21 @@
 local addonName = ...
 
--- Tracking spells by kind. The Forever client lists two ranks for herbs and ore, and only one
--- tracking can be on at a time.
-local TRACKERS = {
+-- Gathering tracking by kind. The Forever client lists two ranks for herbs and ore, so a kind
+-- groups the ranks. Any other tracking spell (hunter tracks, Sense Undead, ...) is chosen by its
+-- spell ID, as the key "spell:<id>". Only one tracking can be on at a time.
+local KINDS = {
   herbs    = { label = "Find Herbs",    spells = { [2383] = true, [8387] = true } },
   minerals = { label = "Find Minerals", spells = { [2580] = true, [8388] = true } },
   treasure = { label = "Find Treasure", spells = { [2481] = true } },
   fish     = { label = "Find Fish",     spells = { [43308] = true } },
 }
-local TRACKER_ORDER = { "herbs", "minerals", "treasure", "fish" }
+local KIND_ORDER = { "herbs", "minerals", "treasure", "fish" }
+
+local KIND_BY_SPELL, KIND_RANK = {}, {}
+for rank, kind in ipairs(KIND_ORDER) do
+  KIND_RANK[kind] = rank
+  for spellID in pairs(KINDS[kind].spells) do KIND_BY_SPELL[spellID] = kind end
+end
 
 local DEFAULTS = {
   enabled = true,
@@ -51,25 +58,78 @@ local function IsSecret(value)
   return issecretvalue ~= nil and issecretvalue(value)
 end
 
-local function Tracker()
-  return TRACKERS[db.tracker]
+local function KeyForSpell(spellID)
+  return KIND_BY_SPELL[spellID] or ("spell:" .. spellID)
+end
+
+local function SpellOf(key)
+  return tonumber(key:match("^spell:(%d+)$"))
+end
+
+local function IsValidKey(key)
+  return type(key) == "string" and (KINDS[key] ~= nil or SpellOf(key) ~= nil)
+end
+
+local function Label(key)
+  if KINDS[key] then return KINDS[key].label end
+  local spellID = SpellOf(key)
+  local name = spellID and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+  return name or ("spell " .. tostring(spellID))
+end
+
+local function CurrentKey()
+  return db.tracker
+end
+
+local function Matches(key, info)
+  local kind = KINDS[key]
+  if kind then return kind.spells[info.spellID] or info.name == kind.label end
+  return info.spellID ~= nil and info.spellID == SpellOf(key)
 end
 
 -- Indices shift when the player learns or forgets a tracking spell, so every look starts afresh.
 local function ReadTracking()
-  local tracker = Tracker()
+  local key = CurrentKey()
   local wanted, active
   for index = 1, C_Minimap.GetNumTrackingTypes() do
     local info = C_Minimap.GetTrackingInfo(index)
     if info and info.type == "spell" then
       info.index = index
-      if not wanted and (tracker.spells[info.spellID] or info.name == tracker.label) then
-        wanted = info
-      end
+      if not wanted and Matches(key, info) then wanted = info end
       if info.active then active = info end
     end
   end
   return wanted, active
+end
+
+-- The tracking spells this character knows, one entry per key: gathering kinds first, then the
+-- others by name.
+local function KnownTrackers()
+  local list, seen = {}, {}
+  for index = 1, C_Minimap.GetNumTrackingTypes() do
+    local info = C_Minimap.GetTrackingInfo(index)
+    if info and info.type == "spell" and info.spellID then
+      local key = KeyForSpell(info.spellID)
+      if not seen[key] then
+        seen[key] = true
+        list[#list + 1] = { key = key, label = KINDS[key] and KINDS[key].label or info.name or Label(key) }
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    local rankA, rankB = KIND_RANK[a.key] or math.huge, KIND_RANK[b.key] or math.huge
+    if rankA ~= rankB then return rankA < rankB end
+    return a.label < b.label
+  end)
+  return list
+end
+
+-- Some tracking only casts in a form, such as a druid's Track Humanoids in Cat Form.
+local function IsUnusable(spellID)
+  if not (C_Spell and C_Spell.IsSpellUsable) then return false end
+  local usable, noMana = C_Spell.IsSpellUsable(spellID)
+  if IsSecret(usable) then return false end
+  return usable == false and not noMana
 end
 
 local function IsCasting()
@@ -92,11 +152,12 @@ end
 -- something, or an event (zoning, resurrection) checks again; a passing one is retried until it
 -- clears.
 local function WaitReason(wanted, active)
-  if not wanted then return "this character doesn't know " .. Tracker().label, true end
+  if not wanted then return "this character doesn't know " .. Label(CurrentKey()), true end
   if active and not db.override then return (active.name or "another tracking") .. " is on", true end
   if blocked then return "Blizzard blocks it until you /reload", true end
   if InPvPInstance() then return "in a battleground or arena", true end
   if UnitIsDeadOrGhost("player") then return "dead", true end
+  if IsUnusable(wanted.spellID) then return (wanted.name or "it") .. " can't be cast right now", true end
   if GetTime() - resurrectedAt < db.rezDelay then return "just resurrected" end
   if InCombatLockdown() or UnitAffectingCombat("player") then return "in combat" end
   if UnitOnTaxi("player") then return "on a flight" end
@@ -136,8 +197,8 @@ local function Verify()
   if wanted and wanted.active then
     pending, misses = false, 0
     StopRetry()
-    status = Tracker().label .. " is on"
-    if db.verbose then Print(Tracker().label .. " turned back on.") end
+    status = Label(CurrentKey()) .. " is on"
+    if db.verbose then Print(Label(CurrentKey()) .. " turned back on.") end
     return
   end
   if not inputMode and not blocked then
@@ -172,7 +233,7 @@ function Check(source)
   if wanted and wanted.active then
     pending = false
     StopRetry()
-    status = Tracker().label .. " is on"
+    status = Label(CurrentKey()) .. " is on"
     return
   end
 
@@ -195,7 +256,7 @@ function Check(source)
     return
   end
 
-  status = "turning on " .. Tracker().label
+  status = "turning on " .. Label(CurrentKey())
   Apply(wanted)
 end
 
@@ -223,7 +284,7 @@ local function InitDB()
   for key, value in pairs(DEFAULTS) do
     if db[key] == nil then db[key] = value end
   end
-  if not TRACKERS[db.tracker] then db.tracker = DEFAULTS.tracker end
+  if not IsValidKey(db.tracker) then db.tracker = DEFAULTS.tracker end
 end
 
 -- Options panel, in the game's Options > AddOns. Every control is a proxy over db, so the panel
@@ -249,9 +310,16 @@ local function AddSlider(key, name, minimum, maximum, unit, tooltip, onChange)
   Settings.CreateSlider(settingsCategory, AddSetting(key, name, onChange), options, tooltip)
 end
 
+-- Built each time the dropdown opens, from the spells this character knows. A choice this
+-- character doesn't know stays listed, so the dropdown never shows a blank.
 local function TrackerOptions()
   local container = Settings.CreateControlTextContainer()
-  for _, key in ipairs(TRACKER_ORDER) do container:Add(key, TRACKERS[key].label) end
+  local current, listed = CurrentKey(), false
+  for _, tracker in ipairs(KnownTrackers()) do
+    container:Add(tracker.key, tracker.label)
+    if tracker.key == current then listed = true end
+  end
+  if not listed then container:Add(current, Label(current) .. " (not known)") end
   return container:GetData()
 end
 
@@ -304,7 +372,7 @@ end
 function AlwaysTracking_OnAddonCompartmentEnter(_, button)
   GameTooltip:SetOwner(button, "ANCHOR_LEFT")
   GameTooltip:SetText("Always Tracking")
-  GameTooltip:AddLine(db.enabled and Tracker().label or "Disabled", 1, 1, 1)
+  GameTooltip:AddLine(db.enabled and Label(CurrentKey()) or "Disabled", 1, 1, 1)
   GameTooltip:AddLine(status, 0.8, 0.8, 0.8, true)
   GameTooltip:AddLine("Click to open the options.", 0, 1, 0)
   GameTooltip:Show()
@@ -325,6 +393,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     events:RegisterEvent("PLAYER_ALIVE")
     events:RegisterEvent("PLAYER_UNGHOST")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
     events:RegisterEvent("ADDON_ACTION_BLOCKED")
     events:RegisterEvent("ADDON_ACTION_FORBIDDEN")
   elseif event == "PLAYER_ENTERING_WORLD" then
@@ -337,18 +406,31 @@ events:SetScript("OnEvent", function(_, event, ...)
     end
   elseif event == "PLAYER_REGEN_ENABLED" then
     if pending then Check("combat") end
+  elseif event == "UPDATE_SHAPESHIFT_FORM" then
+    -- A form can make the chosen tracking castable, such as Cat Form for Track Humanoids.
+    Check("form")
   else
     OnBlocked(event, ...)
   end
 end)
 
-local function TrackerList()
-  return table.concat(TRACKER_ORDER, ", ")
+local function KnownLabels()
+  local labels = {}
+  for _, tracker in ipairs(KnownTrackers()) do labels[#labels + 1] = tracker.label end
+  return #labels > 0 and table.concat(labels, ", ") or "none"
+end
+
+-- Matches a gathering kind ("herbs") or part of a known tracking's name ("beasts").
+local function FindTracker(text)
+  if KINDS[text] then return text end
+  for _, tracker in ipairs(KnownTrackers()) do
+    if tracker.label:lower():find(text, 1, true) then return tracker.key end
+  end
 end
 
 local function PrintStatus()
   Print(string.format("%s, tracking %s, check every %d min, %s.",
-    db.enabled and "|cff00ff00on|r" or "|cffff0000off|r", Tracker().label, db.interval, status))
+    db.enabled and "|cff00ff00on|r" or "|cffff0000off|r", Label(CurrentKey()), db.interval, status))
   if inputMode then Print("Timed checks are refused, so it acts on your next movement key or click.") end
   if db.override then Print("Override is on: it replaces another tracking that is on.") end
 end
@@ -358,7 +440,7 @@ local function PrintHelp()
   Print("  /at - status")
   Print("  /at options - open the options panel")
   Print("  /at on | off - turn the addon on or off")
-  Print("  /at track <" .. table.concat(TRACKER_ORDER, "|") .. "> - which tracking to keep on")
+  Print("  /at track <name> - which tracking to keep on, such as herbs, minerals or beasts")
   Print("  /at interval <minutes> - how often to check (1-60)")
   Print("  /at rezdelay <seconds> - wait after resurrection before tracking (0-120)")
   Print("  /at now - check right away")
@@ -379,12 +461,14 @@ SlashCmdList.ALWAYSTRACKING = function(input)
     Check("manual")
     PrintStatus()
   elseif cmd == "track" or cmd == "tracker" then
-    if TRACKERS[arg] then
-      db.tracker = arg
+    local key = arg ~= "" and FindTracker(arg)
+    if key then
+      db.tracker = key
       Check("manual")
       PrintStatus()
     else
-      Print("unknown tracking '" .. arg .. "'. Choose one of: " .. TrackerList() .. ".")
+      if arg ~= "" then Print("no tracking matches '" .. arg .. "'.") end
+      Print("this character knows: " .. KnownLabels() .. ".")
     end
   elseif cmd == "interval" then
     local minutes = tonumber(arg)

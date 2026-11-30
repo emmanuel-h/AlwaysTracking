@@ -1,8 +1,10 @@
 # Always Tracking
 
-A WoW Forever addon that keeps your gathering tracking on.
+A WoW Forever addon that keeps your tracking on: Find Herbs, Find Minerals, Find Treasure, Find Fish,
+hunter tracks, or any other tracking spell your character knows.
 
-- Checks every 5 minutes (configurable) and turns **Find Herbs** back on if no tracking is active.
+- Checks every 5 minutes (configurable) and turns your chosen tracking back on if no tracking is active.
+- Tracking that needs a form, such as a druid's Track Humanoids, turns on when you enter that form.
 - Turns it back on 10 seconds after you are resurrected (time to buff up), and after login or `/reload`.
 - Waits out combat, casting, flights and the global cooldown, then retries.
 - Stays off in battlegrounds and arenas.
@@ -22,7 +24,7 @@ the chat message.
 | `/at` | Show status |
 | `/at options` | Open the options panel |
 | `/at on` / `/at off` | Turn the addon on or off |
-| `/at track <herbs\|minerals\|treasure\|fish>` | Choose which tracking to keep on |
+| `/at track <name>` | Choose which tracking to keep on: `herbs`, `minerals`, `treasure`, `fish`, or part of any tracking's name, such as `beasts`. With no name, lists the tracking your character knows |
 | `/at interval <minutes>` | How often to check (1-60) |
 | `/at rezdelay <seconds>` | Wait after resurrection before tracking (0-120, default 10) |
 | `/at now` | Check right away |
