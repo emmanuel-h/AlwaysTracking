@@ -1,0 +1,23 @@
+name: Check
+
+# Runs luacheck on every push and pull request, and before each release (the release workflow
+# calls this one). Settings and the list of WoW globals are in .luacheckrc.
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  luacheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: lunarmodules/luacheck@v1.2.0
+        with:
+          args: .
