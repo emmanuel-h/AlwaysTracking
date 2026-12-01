@@ -1,7 +1,8 @@
 # Releasing
 
 Releases are automated: pushing a version tag runs [the release workflow](.github/workflows/release.yml),
-which packages the addon with the [BigWigs packager](https://github.com/BigWigsMods/packager), uploads
+which checks the code with [luacheck](https://github.com/lunarmodules/luacheck), packages the addon
+with the [BigWigs packager](https://github.com/BigWigsMods/packager), uploads
 the zip to [CurseForge](https://www.curseforge.com/wow/addons) (project 1798191) and creates a GitHub
 release with the same zip.
 
@@ -13,6 +14,9 @@ release with the same zip.
    (it is `16001` for 1.60.1). The packager picks the CurseForge game version from it.
 3. Commit and push everything to `main`. Keep commits small and their first lines clear: the
    changelog shown on CurseForge is built from the commit messages since the previous tag.
+4. Make sure [the Check workflow](.github/workflows/check.yml) passed on that push
+   (`gh run list --repo emmanuel-h/AlwaysTracking --workflow check.yml --limit 1`). The release runs
+   the same check and uploads nothing if it fails.
 
 ## 2. Tag and push
 
@@ -47,12 +51,16 @@ review.
 
 - **Bug in the release itself**: fix it on `main` and release the next patch version. Don't move a tag
   that CurseForge has already received.
+- **The check failed**: nothing was uploaded. Fix the code on `main`, then tag the next patch version
+  (the failed tag can stay; CurseForge never saw it).
 
 ### Common errors
 
 | Error in the log | Cause | Fix |
 | --- | --- | --- |
 | `Error fetching game version info from https://wow.curseforge.com/api/game/versions` | CurseForge rejected the API token | Replace the `CF_API_TOKEN` secret (see below) and re-run |
+| `accessing undefined variable 'X'` (luacheck) | A typo, or WoW API the check doesn't know yet | Fix the typo, or add `X` to `read_globals` in `.luacheckrc` |
+| `setting non-standard global variable 'X'` (luacheck) | A missing `local`, or a new global the addon defines | Add `local`, or add `X` to `globals` in `.luacheckrc` |
 | `Addon TOC interface version ... is not compatible` | `## Interface:` doesn't match a Forever version | Fix the number in the toc and release a new patch version |
 
 ## One-time setup (already done)
