@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a tag such as v1.0.0 packages the addon, uploads it to CurseForge and attaches the zip
-# to a GitHub release. The CurseForge upload needs the CF_API_TOKEN repository secret and the
-# X-Curse-Project-ID line in the toc; without them only the GitHub release gets the zip.
+# Pushing a tag such as v1.0.0 checks the code, then packages the addon, uploads it to CurseForge
+# and attaches the zip to a GitHub release. The CurseForge upload needs the CF_API_TOKEN repository
+# secret and the X-Curse-Project-ID line in the toc; without them only the GitHub release gets the zip.
 on:
   push:
     tags:
@@ -12,7 +12,12 @@ permissions:
   contents: write
 
 jobs:
+  # The same luacheck run as on every push: a release that fails it uploads nothing.
+  check:
+    uses: ./.github/workflows/check.yml
+
   package:
+    needs: check
     runs-on: ubuntu-latest
     steps:
       # Full history, so the packager finds the previous tag for the changelog.
