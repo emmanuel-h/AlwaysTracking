@@ -443,27 +443,108 @@ local function InitDB()
   charDB.alternate = charDB.alternate == true
 end
 
--- Options panel, in the game's Options > AddOns. Every control is a proxy over db or charDB, so
--- the panel and the slash commands change the same saved values.
-local settingsCategory
+-- Options panel, in the game's Options > AddOns. It is a frame of our own (a canvas category),
+-- not a list of Blizzard settings: in this client, clicking an action button looks up one of
+-- Blizzard's settings by walking every registered setting, and reading an addon's setting there
+-- taints the click, so the game blocks the action (UseAction). The controls read and write db and
+-- charDB directly, so the panel and the slash commands change the same saved values.
+local settingsCategory, panel
+local refreshers = {}  -- each redraws one control's value
 
-local function AddSetting(key, name, onChange)
-  local setting = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_" .. strupper(key),
-    type(DEFAULTS[key]), name, DEFAULTS[key],
-    function() return db[key] end,
-    function(value)
-      db[key] = value
-      if onChange then onChange() end
-    end)
-  return setting
+local LEFT, CONTROL_X, ROW = 16, 260, 30
+local y = 0
+
+local function OnRefresh(fn)
+  refreshers[#refreshers + 1] = fn
 end
 
-local function AddSlider(key, name, minimum, maximum, unit, tooltip, onChange)
-  local options = Settings.CreateSliderOptions(minimum, maximum, 1)
-  options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
-    return value .. " " .. unit
+local function RefreshPanel()
+  if not (panel and panel:IsShown()) then return end
+  for _, fn in ipairs(refreshers) do fn() end
+end
+
+local function AddTooltip(region, name, tooltip)
+  region:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(name)
+    GameTooltip:AddLine(tooltip, 1, 1, 1, true)
+    GameTooltip:Show()
   end)
-  Settings.CreateSlider(settingsCategory, AddSetting(key, name, onChange), options, tooltip)
+  region:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- A row: its name on the left, its control at CONTROL_X. Hovering the row shows the tooltip.
+local function AddRow(name, tooltip)
+  local row = CreateFrame("Frame", nil, panel)
+  row:SetPoint("TOPLEFT", LEFT, y)
+  row:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
+  row:SetHeight(ROW - 2)
+  row:EnableMouse(true)
+  local label = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  label:SetPoint("LEFT", 16, 0)
+  label:SetWidth(CONTROL_X - LEFT - 24)
+  label:SetJustifyH("LEFT")
+  label:SetText(name)
+  AddTooltip(row, name, tooltip)
+  y = y - ROW
+  return row
+end
+
+local function AddCheckbox(name, tooltip, get, set)
+  local row = AddRow(name, tooltip)
+  local box = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+  box:SetSize(26, 26)
+  box:SetPoint("LEFT", row, "LEFT", CONTROL_X - LEFT, 0)
+  box:SetScript("OnClick", function(self)
+    set(self:GetChecked() and true or false)
+    RefreshPanel()
+  end)
+  AddTooltip(box, name, tooltip)
+  OnRefresh(function() box:SetChecked(get() == true) end)
+end
+
+-- options() returns the choices as { value = ..., text = ... }, built each time the list opens.
+local function AddDropdown(name, tooltip, options, get, set)
+  local row = AddRow(name, tooltip)
+  local dropdown = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+  dropdown:SetWidth(220)
+  dropdown:SetPoint("LEFT", row, "LEFT", CONTROL_X - LEFT, 0)
+  dropdown:SetupMenu(function(_, root)
+    for _, option in ipairs(options()) do
+      root:CreateRadio(option.text,
+        function() return get() == option.value end,
+        function()
+          set(option.value)
+          C_Timer.After(0, RefreshPanel)
+        end)
+    end
+  end)
+  OnRefresh(function() dropdown:GenerateMenu() end)
+end
+
+-- Whole steps of 1; unit is shown after the value, such as "min".
+local function AddSlider(name, tooltip, minimum, maximum, unit, key, onChange)
+  local row = AddRow(name, tooltip)
+  local slider = CreateFrame("Frame", nil, row, "MinimalSliderWithSteppersTemplate")
+  slider:SetWidth(220)
+  slider:SetPoint("LEFT", row, "LEFT", CONTROL_X - LEFT, 0)
+  local formatters = {
+    [MinimalSliderWithSteppersMixin.Label.Right] = function(value) return value .. " " .. unit end,
+  }
+  local updating = false
+  slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, value)
+    if updating then return end
+    value = math.floor(value + 0.5)
+    if db[key] ~= value then
+      db[key] = value
+      if onChange then onChange() end
+    end
+  end, slider)
+  OnRefresh(function()
+    updating = true
+    slider:Init(db[key], minimum, maximum, maximum - minimum, formatters)
+    updating = false
+  end)
 end
 
 -- Dropdown contents, built each time the dropdown opens, from the spells this character knows.
@@ -471,73 +552,66 @@ end
 -- blank.
 local function ChoiceOptions(getCurrent)
   return function()
-    local container = Settings.CreateControlTextContainer()
-    local current, listed = getCurrent(), false
+    local options, current, listed = {}, getCurrent(), false
     for _, choice in ipairs(TrackerChoices()) do
-      container:Add(choice.key, choice.known and choice.label or (choice.label .. " (not known)"))
+      options[#options + 1] = { value = choice.key, text = choice.known and choice.label or (choice.label .. " (not known)") }
       if choice.key == current then listed = true end
     end
-    if current and not listed then container:Add(current, Label(current) .. " (not known)") end
-    return container:GetData()
+    if current and not listed then
+      options[#options + 1] = { value = current, text = Label(current) .. " (not known)" }
+    end
+    return options
   end
 end
 
--- A setting saved per character, in charDB.
-local function AddCharSetting(key, name, default, onChange)
-  return Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_CHAR_" .. strupper(key),
-    type(default), name, default,
-    function()
-      local value = charDB[key]
-      if value == nil then return default end
-      return value
-    end,
-    function(value)
-      charDB[key] = value
-      if onChange then onChange() end
-    end)
-end
-
 local function RegisterOptions()
-  if not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
-  settingsCategory = Settings.RegisterVerticalLayoutCategory("Always Tracking")
+  if not (Settings and Settings.RegisterCanvasLayoutCategory) then return end
+  panel = CreateFrame("Frame")
+  panel:Hide()
+
+  local title = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
+  title:SetPoint("TOPLEFT", LEFT, -12)
+  title:SetText("Always Tracking")
+  y = -48
 
   local function Recheck() Check("manual") end
 
-  Settings.CreateCheckbox(settingsCategory, AddSetting("enabled", "Enabled", Recheck),
-    "Keep the chosen tracking on.")
-  local tracker = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_TRACKER", "string",
-    "Tracking (This Character)", FALLBACK_KEY, CurrentKey,
-    Choose)
-  Settings.CreateDropdown(settingsCategory, tracker, ChoiceOptions(CurrentKey),
-    "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.")
-  Settings.CreateCheckbox(settingsCategory, AddSetting("unlearned", "Offer Unlearned Tracking"),
-    "Also list Find Herbs, Find Minerals, Find Treasure and Find Fish when this character hasn't learned them. A choice it hasn't learned turns on as soon as it learns it.")
+  AddCheckbox("Enabled", "Keep the chosen tracking on.",
+    function() return db.enabled end,
+    function(value) db.enabled = value; Recheck() end)
+  AddDropdown("Tracking (This Character)",
+    "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.",
+    ChoiceOptions(CurrentKey), CurrentKey, Choose)
+  AddCheckbox("Offer Unlearned Tracking",
+    "Also list Find Herbs, Find Minerals, Find Treasure and Find Fish when this character hasn't learned them. A choice it hasn't learned turns on as soon as it learns it.",
+    function() return db.unlearned end,
+    function(value) db.unlearned = value end)
 
-  Settings.CreateCheckbox(settingsCategory,
-    AddCharSetting("alternate", "Alternate Tracking (This Character)", false, ChangeAlternate),
-    "Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown.")
-  local alternateWith = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_ALTERNATE_WITH",
-    "string", "Alternate With", FALLBACK_KEY,
-    function() return AlternateChoice() or FALLBACK_KEY end,
-    function(value)
-      charDB.alternateWith = value
-      ChangeAlternate()
-    end)
-  Settings.CreateDropdown(settingsCategory, alternateWith, ChoiceOptions(AlternateChoice),
-    "The second tracking. Until you pick one, it is the next gathering tracking this character knows.")
-  AddSlider("alternateEvery", "Switch Every", 2, 30, "sec",
-    "Seconds between switches when alternating.", StartAlternating)
-  Settings.CreateCheckbox(settingsCategory, AddSetting("alternateMounted", "Alternate Only While Mounted"),
-    "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.")
-  AddSlider("interval", "Check Every", 1, 60, "min",
-    "How often to check that the tracking is still on.", StartTicker)
-  AddSlider("rezDelay", "Wait After Resurrection", 0, 120, "sec",
-    "Time to buff up after a resurrection before the tracking cast takes the global cooldown.")
-  Settings.CreateCheckbox(settingsCategory, AddSetting("override", "Replace Other Tracking", Recheck),
-    "Also turn the chosen tracking on when you picked another one yourself.")
-  Settings.CreateCheckbox(settingsCategory, AddSetting("verbose", "Chat Message"),
-    "Say so in chat when the tracking is turned back on.")
+  AddCheckbox("Alternate Tracking (This Character)",
+    "Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown.",
+    function() return charDB.alternate end,
+    function(value) charDB.alternate = value; ChangeAlternate() end)
+  AddDropdown("Alternate With",
+    "The second tracking. Until you pick one, it is the next gathering tracking this character knows.",
+    ChoiceOptions(AlternateChoice), AlternateChoice,
+    function(value) charDB.alternateWith = value; ChangeAlternate() end)
+  AddSlider("Switch Every", "Seconds between switches when alternating.", 2, 30, "sec", "alternateEvery", StartAlternating)
+  AddCheckbox("Alternate Only While Mounted",
+    "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.",
+    function() return db.alternateMounted end,
+    function(value) db.alternateMounted = value end)
+  AddSlider("Check Every", "How often to check that the tracking is still on.", 1, 60, "min", "interval", StartTicker)
+  AddSlider("Wait After Resurrection",
+    "Time to buff up after a resurrection before the tracking cast takes the global cooldown.", 0, 120, "sec", "rezDelay")
+  AddCheckbox("Replace Other Tracking", "Also turn the chosen tracking on when you picked another one yourself.",
+    function() return db.override end,
+    function(value) db.override = value; Recheck() end)
+  AddCheckbox("Chat Message", "Say so in chat when the tracking is turned back on.",
+    function() return db.verbose end,
+    function(value) db.verbose = value end)
 
+  panel:SetScript("OnShow", RefreshPanel)
+  settingsCategory = Settings.RegisterCanvasLayoutCategory(panel, "Always Tracking")
   Settings.RegisterAddOnCategory(settingsCategory)
 end
 
