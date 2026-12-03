@@ -27,6 +27,7 @@ local DEFAULTS = {
   override = false,  -- also replace another tracking that is on
   verbose = true,    -- say so in chat when tracking is turned back on
   unlearned = false, -- also offer gathering tracking the character hasn't learned yet
+  alternateUnlearned = false, -- the same, for the second tracking when alternating
   alternateEvery = 3,       -- seconds between switches when alternating two trackings
   alternateMounted = true,  -- alternate only while mounted or in a travel form
   language = "auto",        -- "auto" follows the game's language, else a code from ns.LANGUAGES
@@ -160,9 +161,9 @@ local function ReadTracking(key)
 end
 
 -- The tracking a character can choose, one entry per key: the gathering kinds, then the other
--- tracking spells it knows, by name. With the unlearned option, every gathering kind is offered,
--- so a character can pick one before learning it.
-local function TrackerChoices()
+-- tracking spells it knows, by name. With includeUnlearned, every gathering kind is offered, so a
+-- character can pick one before learning it.
+local function TrackerChoices(includeUnlearned)
   local list, byKey = {}, {}
   for _, kind in ipairs(KIND_ORDER) do
     local choice = { key = kind, label = Label(kind), known = false }
@@ -180,7 +181,7 @@ local function TrackerChoices()
       end
     end
   end
-  if not db.unlearned then
+  if not includeUnlearned then
     for i = #list, 1, -1 do
       if not list[i].known then table.remove(list, i) end
     end
@@ -568,6 +569,26 @@ local function AddDropdown(nameKey, tooltipKey, options, get, set)
   return row, dropdown
 end
 
+-- The "Unlearned" box to the right of a tracking dropdown; key is the db flag it toggles.
+local function AddUnlearnedBox(row, dropdown, key)
+  local box = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+  box:SetSize(24, 24)
+  box:SetPoint("LEFT", dropdown, "RIGHT", 10, 0)
+  local label = box.Text or box.text or box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  label:ClearAllPoints()
+  label:SetPoint("LEFT", box, "RIGHT", 2, 0)
+  box:SetScript("OnClick", function(self)
+    db[key] = self:GetChecked() and true or false
+    RefreshPanel()
+  end)
+  AddTooltip(box, "Unlearned",
+    "Also list the gathering tracking (herbs, minerals, treasure, fish) this character hasn't learned yet. A choice it hasn't learned turns on as soon as it learns it.")
+  OnRefresh(function()
+    label:SetText(L["Unlearned"])
+    box:SetChecked(db[key] == true)
+  end)
+end
+
 -- unitKey is a format such as "%d min". Whole steps of 1.
 local function AddSlider(nameKey, tooltipKey, minimum, maximum, unitKey, key, onChange)
   local row = AddRow(nameKey, tooltipKey)
@@ -608,12 +629,12 @@ local function LanguageOptions()
 end
 
 -- The tracking choices for a dropdown, from the spells this character knows (plus unlearned
--- gathering tracking with Offer Unlearned Tracking). A current choice that isn't listed (a spell it
+-- gathering tracking when its box is ticked). A current choice that isn't listed (a spell it
 -- forgot) is added, so the dropdown never shows a blank.
-local function ChoiceOptions(getCurrent)
+local function ChoiceOptions(getCurrent, unlearnedKey)
   return function()
     local options, current, listed = {}, getCurrent(), false
-    for _, choice in ipairs(TrackerChoices()) do
+    for _, choice in ipairs(TrackerChoices(db[unlearnedKey])) do
       options[#options + 1] = { value = choice.key, text = ChoiceLabel(choice) }
       if choice.key == current then listed = true end
     end
@@ -638,13 +659,10 @@ local function RegisterOptions()
   AddCheckbox("Enabled", "Keep the chosen tracking on.",
     function() return db.enabled end,
     function(value) db.enabled = value; Check("manual") end)
-  AddDropdown("Tracking (This Character)",
+  local row, dropdown = AddDropdown("Tracking (This Character)",
     "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.",
-    ChoiceOptions(CurrentKey), CurrentKey, Choose)
-  AddCheckbox("Offer Unlearned Tracking",
-    "Also list the gathering tracking (herbs, minerals, treasure, fish) this character hasn't learned yet. A choice it hasn't learned turns on as soon as it learns it.",
-    function() return db.unlearned end,
-    function(value) db.unlearned = value end)
+    ChoiceOptions(CurrentKey, "unlearned"), CurrentKey, Choose)
+  AddUnlearnedBox(row, dropdown, "unlearned")
 
   AddHeader("Checks")
   AddSlider("Check Every", "How often to check that the tracking is still on.", 1, 60, "%d min", "interval", StartTicker)
@@ -659,13 +677,13 @@ local function RegisterOptions()
     "Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown.",
     function() return charDB.alternate end,
     function(value) charDB.alternate = value; ChangeAlternate() end)
-  AddDropdown("Alternate With",
+  row, dropdown = AddDropdown("Alternate With",
     "The second tracking. Until you pick one, it is the next gathering tracking this character knows.",
-    ChoiceOptions(AlternateChoice), AlternateChoice,
+    ChoiceOptions(AlternateChoice, "alternateUnlearned"), AlternateChoice,
     function(value) charDB.alternateWith = value; ChangeAlternate() end)
+  AddUnlearnedBox(row, dropdown, "alternateUnlearned")
   AddSlider("Switch Every", "Seconds between switches when alternating.", 2, 30, "%d sec", "alternateEvery", StartAlternating)
-  AddCheckbox("Only While Mounted",
-    "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.",
+  AddCheckbox("Only While Mounted", "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.",
     function() return db.alternateMounted end,
     function(value) db.alternateMounted = value end)
 
@@ -756,9 +774,9 @@ events:SetScript("OnEvent", function(_, event, ...)
   end
 end)
 
-local function ChoiceLabels()
+local function ChoiceLabels(includeUnlearned)
   local labels = {}
-  for _, choice in ipairs(TrackerChoices()) do
+  for _, choice in ipairs(TrackerChoices(includeUnlearned)) do
     labels[#labels + 1] = ChoiceLabel(choice)
   end
   return table.concat(labels, ", ")
@@ -770,19 +788,24 @@ for word, kind in pairs(ns.ALIASES or {}) do ALIASES[word] = kind end
 
 -- Matches a gathering kind ("herbs", "ore") or part of a tracking's name ("beasts"), among the
 -- choices offered.
-local function FindTracker(text)
+local function FindTracker(text, includeUnlearned)
+  local choices = TrackerChoices(includeUnlearned)
   local kind = KINDS[text] and text or ALIASES[text]
-  for _, choice in ipairs(TrackerChoices()) do
+  for _, choice in ipairs(choices) do
     if choice.key == kind then return kind end
   end
-  for _, choice in ipairs(TrackerChoices()) do
+  for _, choice in ipairs(choices) do
     if choice.label:lower():find(text, 1, true) then return choice.key end
   end
 end
 
-local function PrintNoMatch(arg)
+-- unlearnedCommand is the command that lets this list include unlearned gathering tracking.
+local function PrintNoMatch(arg, includeUnlearned, unlearnedCommand)
   Print(L["no tracking matches '%s'."]:format(arg))
-  Print(L["choose from: %s."]:format(ChoiceLabels()))
+  Print(L["choose from: %s."]:format(ChoiceLabels(includeUnlearned)))
+  if (KINDS[arg] or ALIASES[arg]) and not includeUnlearned then
+    Print(L["this character hasn't learned it; %s lets you choose it anyway."]:format(unlearnedCommand))
+  end
 end
 
 local function PrintStatus()
@@ -814,6 +837,7 @@ local function PrintHelp()
   Print("  /at now - " .. L["check right away"])
   Print("  /at override - " .. L["also replace another tracking that is on"])
   Print("  /at unlearned - " .. L["toggle choosing gathering tracking this character hasn't learned yet"])
+  Print("  /at unlearned alternate - " .. L["the same, for the second tracking"])
   Print("  /at language auto | en | fr | de - " .. L["the addon's language"])
   Print("  /at quiet - " .. L["toggle the chat message when tracking is turned back on"])
 end
@@ -834,25 +858,22 @@ SlashCmdList.ALWAYSTRACKING = function(input)
     Check("manual")
     PrintStatus()
   elseif cmd == "track" or cmd == "tracker" then
-    local key = arg ~= "" and arg ~= "auto" and FindTracker(arg)
+    local key = arg ~= "" and arg ~= "auto" and FindTracker(arg, db.unlearned)
     if arg == "auto" or key then
       Choose(key or nil)
       PrintStatus()
     elseif arg == "" then
-      Print(L["choose from: %s."]:format(ChoiceLabels()))
+      Print(L["choose from: %s."]:format(ChoiceLabels(db.unlearned)))
     else
-      PrintNoMatch(arg)
-      if (KINDS[arg] or ALIASES[arg]) and not db.unlearned then
-        Print(L["this character hasn't learned it; /at unlearned lets you choose it anyway."])
-      end
+      PrintNoMatch(arg, db.unlearned, "/at unlearned")
     end
   elseif cmd == "alternate" or cmd == "alt" then
     if arg == "" then
       charDB.alternate = not charDB.alternate
     else
-      local key = FindTracker(arg)
+      local key = FindTracker(arg, db.alternateUnlearned)
       if not key then
-        PrintNoMatch(arg)
+        PrintNoMatch(arg, db.alternateUnlearned, "/at unlearned alternate")
         return
       end
       charDB.alternate, charDB.alternateWith = true, key
@@ -885,8 +906,10 @@ SlashCmdList.ALWAYSTRACKING = function(input)
     Check("manual")
     PrintStatus()
   elseif cmd == "unlearned" then
-    db.unlearned = not db.unlearned
-    Print(db.unlearned and L["unlearned gathering tracking can be chosen."] or L["only learned tracking can be chosen."])
+    -- /at unlearned for the tracking, /at unlearned alternate for the second tracking.
+    local key = (arg == "alternate" or arg == "alt") and "alternateUnlearned" or "unlearned"
+    db[key] = not db[key]
+    Print(db[key] and L["unlearned gathering tracking can be chosen."] or L["only learned tracking can be chosen."])
   elseif cmd == "language" or cmd == "lang" then
     local code = arg == "auto" and "auto" or LANGUAGE_WORDS[arg]
     if code then

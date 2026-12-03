@@ -6,8 +6,8 @@ hunter tracks, or any other tracking spell your character knows.
 - Checks every 5 minutes (configurable) and turns your chosen tracking back on if no tracking is active.
 - Each character keeps its own choice. Until you pick one, a character keeps the first gathering
   tracking it knows, so an herbalist gets Find Herbs and a miner Find Minerals.
-- With **Offer Unlearned Tracking** ticked, you can choose a gathering tracking the character
-  hasn't learned yet, such as Find Minerals before learning Mining. It turns on as soon as the
+- With **Unlearned** ticked next to a tracking list, you can choose a gathering tracking the
+  character hasn't learned yet, such as Find Minerals before learning Mining. It turns on as soon as the
   character learns it.
 - Tracking that needs a form, such as a druid's Track Humanoids, turns on when you enter that form.
 - **Alternate Tracking** switches between two trackings every few seconds while you ride, so herbs
@@ -24,12 +24,12 @@ hunter tracks, or any other tracking spell your character knows.
 Click **Always Tracking** in the addon compartment (the button at the top of the minimap), type
 `/at options`, or open Options > AddOns > Always Tracking. The panel has four sections:
 
-- **Tracking**: on or off, this character's tracking, and whether unlearned gathering tracking can
-  be chosen.
+- **Tracking**: on or off, and this character's tracking. The **Unlearned** box beside the list
+  adds the gathering tracking the character hasn't learned yet.
 - **Checks**: how often to check, how long to wait after resurrection, and whether to replace
   another tracking.
-- **Alternating**: on or off for this character, the second tracking, seconds between switches, and
-  whether to alternate only while mounted.
+- **Alternating**: on or off for this character, the second tracking (with its own **Unlearned**
+  box), seconds between switches, and whether to alternate only while mounted.
 - **Display**: the addon's language and the chat message.
 
 ## Commands
@@ -48,6 +48,7 @@ Click **Always Tracking** in the addon compartment (the button at the top of the
 | `/at now` | Check right away |
 | `/at override` | Also replace another tracking that is on |
 | `/at unlearned` | Toggle choosing gathering tracking this character hasn't learned yet |
+| `/at unlearned alternate` | The same, for the second tracking when alternating |
 | `/at language auto\|en\|fr\|de` | The addon's language; `auto` follows the game |
 | `/at quiet` | Toggle the chat message when tracking is turned back on |
 
