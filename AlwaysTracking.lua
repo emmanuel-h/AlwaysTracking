@@ -503,6 +503,20 @@ local function AddTooltip(region, nameKey, tooltipKey)
   region:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- A section title with a line under it.
+local function AddHeader(nameKey)
+  y = y - 10
+  local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+  text:SetPoint("TOPLEFT", LEFT, y)
+  local line = panel:CreateTexture(nil, "ARTWORK")
+  line:SetColorTexture(1, 1, 1, 0.15)
+  line:SetHeight(1)
+  line:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -5)
+  line:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
+  OnRefresh(function() text:SetText(L[nameKey]) end)
+  y = y - 32
+end
+
 -- A row: its name on the left, its control at CONTROL_X. Hovering the row shows the tooltip.
 local function AddRow(nameKey, tooltipKey)
   local row = CreateFrame("Frame", nil, panel)
@@ -618,8 +632,9 @@ local function RegisterOptions()
   local title = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
   title:SetPoint("TOPLEFT", LEFT, -12)
   title:SetText("Always Tracking")
-  y = -48
+  y = -40
 
+  AddHeader("Tracking")
   AddCheckbox("Enabled", "Keep the chosen tracking on.",
     function() return db.enabled end,
     function(value) db.enabled = value; Check("manual") end)
@@ -631,7 +646,16 @@ local function RegisterOptions()
     function() return db.unlearned end,
     function(value) db.unlearned = value end)
 
-  AddCheckbox("Alternate Tracking (This Character)",
+  AddHeader("Checks")
+  AddSlider("Check Every", "How often to check that the tracking is still on.", 1, 60, "%d min", "interval", StartTicker)
+  AddSlider("Wait After Resurrection",
+    "Time to buff up after a resurrection before the tracking cast takes the global cooldown.", 0, 120, "%d sec", "rezDelay")
+  AddCheckbox("Replace Other Tracking", "Also turn the chosen tracking on when you picked another one yourself.",
+    function() return db.override end,
+    function(value) db.override = value; Check("manual") end)
+
+  AddHeader("Alternating")
+  AddCheckbox("Alternate (This Character)",
     "Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown.",
     function() return charDB.alternate end,
     function(value) charDB.alternate = value; ChangeAlternate() end)
@@ -640,16 +664,12 @@ local function RegisterOptions()
     ChoiceOptions(AlternateChoice), AlternateChoice,
     function(value) charDB.alternateWith = value; ChangeAlternate() end)
   AddSlider("Switch Every", "Seconds between switches when alternating.", 2, 30, "%d sec", "alternateEvery", StartAlternating)
-  AddCheckbox("Alternate Only While Mounted",
+  AddCheckbox("Only While Mounted",
     "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.",
     function() return db.alternateMounted end,
     function(value) db.alternateMounted = value end)
-  AddSlider("Check Every", "How often to check that the tracking is still on.", 1, 60, "%d min", "interval", StartTicker)
-  AddSlider("Wait After Resurrection",
-    "Time to buff up after a resurrection before the tracking cast takes the global cooldown.", 0, 120, "%d sec", "rezDelay")
-  AddCheckbox("Replace Other Tracking", "Also turn the chosen tracking on when you picked another one yourself.",
-    function() return db.override end,
-    function(value) db.override = value; Check("manual") end)
+
+  AddHeader("Display")
   AddDropdown("Language",
     "The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game.",
     LanguageOptions, function() return db.language end, SetLanguage)

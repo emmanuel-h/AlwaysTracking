@@ -22,11 +22,15 @@ hunter tracks, or any other tracking spell your character knows.
 ## Options
 
 Click **Always Tracking** in the addon compartment (the button at the top of the minimap), type
-`/at options`, or open Options > AddOns > Always Tracking. The panel sets this character's tracking,
-whether unlearned gathering tracking can be chosen, alternating (on or off per character, the
-second tracking, seconds between switches, only while mounted), how often to check, how long to
-wait after resurrection, whether to replace another tracking, the addon's language, and the chat
-message.
+`/at options`, or open Options > AddOns > Always Tracking. The panel has four sections:
+
+- **Tracking**: on or off, this character's tracking, and whether unlearned gathering tracking can
+  be chosen.
+- **Checks**: how often to check, how long to wait after resurrection, and whether to replace
+  another tracking.
+- **Alternating**: on or off for this character, the second tracking, seconds between switches, and
+  whether to alternate only while mounted.
+- **Display**: the addon's language and the chat message.
 
 ## Commands
 
@@ -52,7 +56,7 @@ message.
 ## Languages
 
 The options, chat messages and help are in English, French and German. They follow the game's
-language unless you pick one with the **Language** option (or with `/at language`). The change
+language unless you pick one under **Display > Language** (or with `/at language`). The change
 applies right away, without a `/reload`.
 
 Tracking names come from the game, so they match your client. When you pick a language other than
