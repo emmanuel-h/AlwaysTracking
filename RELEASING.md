@@ -61,6 +61,7 @@ review.
 | `Error fetching game version info from https://wow.curseforge.com/api/game/versions` | CurseForge rejected the API token | Replace the `CF_API_TOKEN` secret (see below) and re-run |
 | `accessing undefined variable 'X'` (luacheck) | A typo, or WoW API the check doesn't know yet | Fix the typo, or add `X` to `read_globals` in `.luacheckrc` |
 | `setting non-standard global variable 'X'` (luacheck) | A missing `local`, or a new global the addon defines | Add `local`, or add `X` to `globals` in `.luacheckrc` |
+| `accessing undefined field X of global Settings` (luacheck) | Code registers Blizzard settings, which blocks action bar clicks in this client | Keep the option in the addon's own panel instead (see the options panel comment) |
 | `Addon TOC interface version ... is not compatible` | `## Interface:` doesn't match a Forever version | Fix the number in the toc and release a new patch version |
 
 ## One-time setup (already done)

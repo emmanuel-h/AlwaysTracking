@@ -32,7 +32,10 @@ read_globals = {
   "IsMounted",
   "issecretvalue",
   "MinimalSliderWithSteppersMixin",
-  "Settings",
+  -- Only the Settings functions the options panel uses. Registering Blizzard settings (proxy,
+  -- add-on or CVar settings, vertical layouts) taints action bar clicks in this client, so the
+  -- game blocks them: see the options panel comment in AlwaysTracking.lua.
+  Settings = { fields = { "OpenToCategory", "RegisterAddOnCategory", "RegisterCanvasLayoutCategory" } },
   "strtrim",
   "strupper",
   "UnitAffectingCombat",
