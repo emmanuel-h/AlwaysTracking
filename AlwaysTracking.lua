@@ -25,7 +25,12 @@ local DEFAULTS = {
   override = false,  -- also replace another tracking that is on
   verbose = true,    -- say so in chat when tracking is turned back on
   unlearned = false, -- also offer gathering tracking the character hasn't learned yet
+  alternateEvery = 3,       -- seconds between switches when alternating two trackings
+  alternateMounted = true,  -- alternate only while mounted or in a travel form
 }
+
+-- Druid travel forms count as mounted for alternating: Travel Form, Swift Flight Form, Flight Form.
+local TRAVEL_FORMS = { [3] = true, [27] = true, [29] = true }
 
 local RETRY = 2            -- seconds between retries while a check waits (combat, casting, cooldown)
 local VERIFY = 1.5         -- seconds after SetTracking before checking that it took
@@ -42,7 +47,7 @@ local INPUT_FUNCTIONS = {
 }
 
 local db, charDB
-local ticker, retryTicker
+local ticker, retryTicker, alternateTicker
 local pending = false    -- tracking is off and should be turned on as soon as nothing stops it
 local applying = false   -- inside our own SetTracking call
 local verifying = false  -- waiting to see whether the last call took
@@ -104,9 +109,30 @@ local function CurrentKey()
   return charDB.tracker or AutoKey()
 end
 
+-- The second tracking when alternating: the character's choice, else the first gathering kind it
+-- knows besides the main one, so a herbalist miner alternates herbs and ore without picking.
+local function AlternateChoice()
+  if charDB.alternateWith then return charDB.alternateWith end
+  local main, best = CurrentKey(), nil
+  for index = 1, C_Minimap.GetNumTrackingTypes() do
+    local info = C_Minimap.GetTrackingInfo(index)
+    local kind = info and info.type == "spell" and KIND_BY_SPELL[info.spellID]
+    if kind and kind ~= main and (not best or KIND_RANK[kind] < KIND_RANK[best]) then best = kind end
+  end
+  return best
+end
+
+-- The tracking to alternate with, or nil when alternating is off or has no second tracking.
+local function AlternateKey()
+  if not charDB.alternate then return nil end
+  local key = AlternateChoice()
+  if key ~= CurrentKey() then return key end
+end
+
 -- Indices shift when the player learns or forgets a tracking spell, so every look starts afresh.
-local function ReadTracking()
-  local key = CurrentKey()
+-- Returns the tracking for key (the main choice by default) and the one that is on.
+local function ReadTracking(key)
+  key = key or CurrentKey()
   local wanted, active
   for index = 1, C_Minimap.GetNumTrackingTypes() do
     local info = C_Minimap.GetTrackingInfo(index)
@@ -177,21 +203,33 @@ local function InPvPInstance()
   return instanceType == "pvp" or instanceType == "arena"
 end
 
--- Why tracking can't be turned on right now. A lasting reason needs the player to change
+local function IsTravelling()
+  if IsMounted() then return true end
+  local form = GetShapeshiftFormID and GetShapeshiftFormID()
+  return form ~= nil and TRAVEL_FORMS[form] == true
+end
+
+-- Why a tracking spell can't be cast right now. A lasting reason needs the player to change
 -- something, or an event (zoning, resurrection) checks again; a passing one is retried until it
 -- clears.
-local function WaitReason(wanted, active)
-  if not wanted then return "this character doesn't know " .. Label(CurrentKey()) .. " yet", true end
-  if active and not db.override and not switching then return (active.name or "another tracking") .. " is on", true end
+local function CastReason(info)
   if blocked then return "Blizzard blocks it until you /reload", true end
   if InPvPInstance() then return "in a battleground or arena", true end
   if UnitIsDeadOrGhost("player") then return "dead", true end
-  if IsUnusable(wanted.spellID) then return (wanted.name or "it") .. " can't be cast right now", true end
+  if IsUnusable(info.spellID) then return (info.name or "it") .. " can't be cast right now", true end
   if GetTime() - resurrectedAt < db.rezDelay then return "just resurrected" end
   if InCombatLockdown() or UnitAffectingCombat("player") then return "in combat" end
   if UnitOnTaxi("player") then return "on a flight" end
   if IsCasting() then return "casting" end
-  if OnCooldown(wanted.spellID) then return "on cooldown" end
+  if OnCooldown(info.spellID) then return "on cooldown" end
+end
+
+-- Why the main tracking can't be turned on right now: CastReason, plus a tracking the player
+-- doesn't know or another one that is on.
+local function WaitReason(wanted, active)
+  if not wanted then return "this character doesn't know " .. Label(CurrentKey()) .. " yet", true end
+  if active and not db.override and not switching then return (active.name or "another tracking") .. " is on", true end
+  return CastReason(wanted)
 end
 
 local function StopRetry()
@@ -253,12 +291,17 @@ local function Verify()
   end
 end
 
-local function Apply(wanted)
-  appliedKey = CurrentKey()
+-- The one place that calls SetTracking, so ADDON_ACTION_BLOCKED knows the call was ours.
+local function SetTrackingTo(info)
   applying = true
-  local ok, err = pcall(C_Minimap.SetTracking, wanted.index, true)
+  local ok, err = pcall(C_Minimap.SetTracking, info.index, true)
   applying = false
   if not ok then status = "error: " .. tostring(err) end
+end
+
+local function Apply(wanted)
+  appliedKey = CurrentKey()
+  SetTrackingTo(wanted)
   verifying = true
   C_Timer.After(VERIFY, Verify)
 end
@@ -278,6 +321,15 @@ function Check(source)
     pending, switching = false, false
     StopRetry()
     status = Label(CurrentKey()) .. " is on"
+    return
+  end
+
+  -- The second tracking of an alternation is on: the alternation ticker switches back itself.
+  local alternateKey = AlternateKey()
+  if alternateKey and active and not switching and Matches(alternateKey, active) then
+    pending = false
+    StopRetry()
+    status = "alternating with " .. Label(alternateKey)
     return
   end
 
@@ -310,6 +362,55 @@ local function StartTicker()
   ticker = C_Timer.NewTicker(db.interval * 60, function() Check("timer") end)
 end
 
+-- Alternating: every few seconds while travelling, switch between the main tracking and the
+-- second one. Once travelling stops, switch back to the main tracking and stay there. Leaves
+-- things alone when no tracking is on (the regular check handles that) or when the player took
+-- another tracking.
+local function AlternateTick()
+  if applying or verifying or not db.enabled or inputMode or blocked then return end
+  local alternateKey = AlternateKey()
+  if not alternateKey then return end
+  local main, active = ReadTracking()
+  local second = ReadTracking(alternateKey)
+  if not (main and second and active) then return end
+  local onMain, onSecond = Matches(CurrentKey(), active), Matches(alternateKey, active)
+  if not (onMain or onSecond) then return end
+
+  local travelling = IsTravelling() or not db.alternateMounted
+  local target
+  if travelling then
+    target = onMain and second or main
+  elseif onSecond then
+    target = main
+  else
+    status = Label(CurrentKey()) .. " is on, alternating once mounted"
+    return
+  end
+  local reason = CastReason(target)
+  if reason then
+    status = "alternating paused: " .. reason
+    return
+  end
+  status = "alternating " .. Label(CurrentKey()) .. " and " .. Label(alternateKey)
+  SetTrackingTo(target)
+end
+
+local function StartAlternating()
+  if alternateTicker then alternateTicker:Cancel() end
+  alternateTicker = nil
+  if charDB.alternate then
+    alternateTicker = C_Timer.NewTicker(db.alternateEvery, AlternateTick)
+  end
+end
+
+-- Turning alternating off, or changing the second tracking, puts the main tracking back on
+-- right away, even if the old second one is on.
+local function ChangeAlternate()
+  StartAlternating()
+  switching = true
+  Check("manual")
+end
+
 -- ADDON_ACTION_BLOCKED and ADDON_ACTION_FORBIDDEN fire inside the call they block.
 local function OnBlocked(event, blockedAddon)
   if not applying or blockedAddon ~= addonName then return end
@@ -338,6 +439,8 @@ local function InitDB()
     charDB.tracker = db.tracker
   end
   if charDB.tracker ~= nil and not IsValidKey(charDB.tracker) then charDB.tracker = nil end
+  if charDB.alternateWith ~= nil and not IsValidKey(charDB.alternateWith) then charDB.alternateWith = nil end
+  charDB.alternate = charDB.alternate == true
 end
 
 -- Options panel, in the game's Options > AddOns. Every control is a proxy over db or charDB, so
@@ -363,17 +466,35 @@ local function AddSlider(key, name, minimum, maximum, unit, tooltip, onChange)
   Settings.CreateSlider(settingsCategory, AddSetting(key, name, onChange), options, tooltip)
 end
 
--- Built each time the dropdown opens, from the spells this character knows. A current choice that
--- isn't listed (a spell it forgot) is added, so the dropdown never shows a blank.
-local function TrackerOptions()
-  local container = Settings.CreateControlTextContainer()
-  local current, listed = CurrentKey(), false
-  for _, choice in ipairs(TrackerChoices()) do
-    container:Add(choice.key, choice.known and choice.label or (choice.label .. " (not known)"))
-    if choice.key == current then listed = true end
+-- Dropdown contents, built each time the dropdown opens, from the spells this character knows.
+-- A current choice that isn't listed (a spell it forgot) is added, so the dropdown never shows a
+-- blank.
+local function ChoiceOptions(getCurrent)
+  return function()
+    local container = Settings.CreateControlTextContainer()
+    local current, listed = getCurrent(), false
+    for _, choice in ipairs(TrackerChoices()) do
+      container:Add(choice.key, choice.known and choice.label or (choice.label .. " (not known)"))
+      if choice.key == current then listed = true end
+    end
+    if current and not listed then container:Add(current, Label(current) .. " (not known)") end
+    return container:GetData()
   end
-  if not listed then container:Add(current, Label(current) .. " (not known)") end
-  return container:GetData()
+end
+
+-- A setting saved per character, in charDB.
+local function AddCharSetting(key, name, default, onChange)
+  return Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_CHAR_" .. strupper(key),
+    type(default), name, default,
+    function()
+      local value = charDB[key]
+      if value == nil then return default end
+      return value
+    end,
+    function(value)
+      charDB[key] = value
+      if onChange then onChange() end
+    end)
 end
 
 local function RegisterOptions()
@@ -387,10 +508,27 @@ local function RegisterOptions()
   local tracker = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_TRACKER", "string",
     "Tracking (This Character)", FALLBACK_KEY, CurrentKey,
     Choose)
-  Settings.CreateDropdown(settingsCategory, tracker, TrackerOptions,
+  Settings.CreateDropdown(settingsCategory, tracker, ChoiceOptions(CurrentKey),
     "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.")
   Settings.CreateCheckbox(settingsCategory, AddSetting("unlearned", "Offer Unlearned Tracking"),
     "Also list Find Herbs, Find Minerals, Find Treasure and Find Fish when this character hasn't learned them. A choice it hasn't learned turns on as soon as it learns it.")
+
+  Settings.CreateCheckbox(settingsCategory,
+    AddCharSetting("alternate", "Alternate Tracking (This Character)", false, ChangeAlternate),
+    "Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown.")
+  local alternateWith = Settings.RegisterProxySetting(settingsCategory, "ALWAYS_TRACKING_ALTERNATE_WITH",
+    "string", "Alternate With", FALLBACK_KEY,
+    function() return AlternateChoice() or FALLBACK_KEY end,
+    function(value)
+      charDB.alternateWith = value
+      ChangeAlternate()
+    end)
+  Settings.CreateDropdown(settingsCategory, alternateWith, ChoiceOptions(AlternateChoice),
+    "The second tracking. Until you pick one, it is the next gathering tracking this character knows.")
+  AddSlider("alternateEvery", "Switch Every", 2, 30, "sec",
+    "Seconds between switches when alternating.", StartAlternating)
+  Settings.CreateCheckbox(settingsCategory, AddSetting("alternateMounted", "Alternate Only While Mounted"),
+    "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.")
   AddSlider("interval", "Check Every", 1, 60, "min",
     "How often to check that the tracking is still on.", StartTicker)
   AddSlider("rezDelay", "Wait After Resurrection", 0, 120, "sec",
@@ -446,6 +584,7 @@ events:SetScript("OnEvent", function(_, event, ...)
   if event == "PLAYER_LOGIN" then
     InitDB()
     StartTicker()
+    StartAlternating()
     RegisterOptions()
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("PLAYER_ALIVE")
@@ -503,6 +642,13 @@ local function PrintStatus()
     db.enabled and "|cff00ff00on|r" or "|cffff0000off|r", Label(CurrentKey()), db.interval, status))
   if inputMode then Print("Timed checks are refused, so it acts on your next movement key or click.") end
   if db.override then Print("Override is on: it replaces another tracking that is on.") end
+  local alternateKey = AlternateKey()
+  if alternateKey then
+    Print(string.format("Alternates with %s every %d sec%s.", Label(alternateKey), db.alternateEvery,
+      db.alternateMounted and ", while mounted" or ""))
+  elseif charDB.alternate then
+    Print("Alternating is on, but there is no second tracking: /at alternate <name> picks one.")
+  end
 end
 
 local function PrintHelp()
@@ -512,6 +658,8 @@ local function PrintHelp()
   Print("  /at on | off - turn the addon on or off")
   Print("  /at track <name> - this character's tracking, such as herbs, ore or beasts")
   Print("  /at track auto - go back to the first gathering tracking this character knows")
+  Print("  /at alternate - toggle alternating with a second tracking, such as herbs and ore")
+  Print("  /at alternate <name> - alternate with this tracking")
   Print("  /at interval <minutes> - how often to check (1-60)")
   Print("  /at rezdelay <seconds> - wait after resurrection before tracking (0-120)")
   Print("  /at now - check right away")
@@ -544,6 +692,20 @@ SlashCmdList.ALWAYSTRACKING = function(input)
         Print("this character hasn't learned it; /at unlearned lets you choose it anyway.")
       end
     end
+  elseif cmd == "alternate" or cmd == "alt" then
+    if arg == "" then
+      charDB.alternate = not charDB.alternate
+    else
+      local key = FindTracker(arg)
+      if not key then
+        Print("no tracking matches '" .. arg .. "'.")
+        Print("choose from: " .. ChoiceLabels() .. ".")
+        return
+      end
+      charDB.alternate, charDB.alternateWith = true, key
+    end
+    ChangeAlternate()
+    if charDB.alternate then PrintStatus() else Print("alternating off.") end
   elseif cmd == "interval" then
     local minutes = tonumber(arg)
     if minutes and minutes >= 1 and minutes <= 60 then

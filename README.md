@@ -10,6 +10,9 @@ hunter tracks, or any other tracking spell your character knows.
   hasn't learned yet, such as Find Minerals before learning Mining. It turns on as soon as the
   character learns it.
 - Tracking that needs a form, such as a druid's Track Humanoids, turns on when you enter that form.
+- **Alternate Tracking** switches between two trackings every few seconds while you ride, so herbs
+  and ore both show on the minimap. When you dismount, it goes back to your main tracking. Each
+  switch is a spell cast and takes the global cooldown, so it pauses in combat and while casting.
 - Turns it back on 10 seconds after you are resurrected (time to buff up), and after login or `/reload`.
 - Waits out combat, casting, flights and the global cooldown, then retries.
 - Stays off in battlegrounds and arenas.
@@ -20,8 +23,9 @@ hunter tracks, or any other tracking spell your character knows.
 
 Click **Always Tracking** in the addon compartment (the button at the top of the minimap), type
 `/at options`, or open Options > AddOns > Always Tracking. The panel sets this character's tracking,
-whether unlearned gathering tracking can be chosen, how often to check, how long to wait after
-resurrection, whether to replace another tracking, and the chat message.
+whether unlearned gathering tracking can be chosen, alternating (on or off per character, the
+second tracking, seconds between switches, only while mounted), how often to check, how long to
+wait after resurrection, whether to replace another tracking, and the chat message.
 
 ## Commands
 
@@ -32,6 +36,8 @@ resurrection, whether to replace another tracking, and the chat message.
 | `/at on` / `/at off` | Turn the addon on or off |
 | `/at track <name>` | Choose this character's tracking: `herbs`, `minerals` (or `ore`), `treasure`, `fish`, or part of any tracking's name, such as `beasts`. With no name, lists the choices |
 | `/at track auto` | Go back to the first gathering tracking this character knows |
+| `/at alternate` | Toggle alternating this character's tracking with a second one |
+| `/at alternate <name>` | Alternate with this tracking, such as `ore` |
 | `/at interval <minutes>` | How often to check (1-60) |
 | `/at rezdelay <seconds>` | Wait after resurrection before tracking (0-120, default 10) |
 | `/at now` | Check right away |
