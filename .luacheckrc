@@ -24,6 +24,7 @@ read_globals = {
   "DEFAULT_CHAT_FRAME",
   "EventUtil",
   "GameTooltip",
+  "GetLocale",
   "GetShapeshiftFormID",
   "GetTime",
   "hooksecurefunc",

@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: Always Tracking
 ## Notes: Keeps your tracking on (herbs, minerals, hunter tracks and more, chosen per character): checks it every few minutes and turns it back on shortly after you are resurrected.
+## Notes-frFR: Garde votre suivi actif (herbes, gisements, pistage des chasseurs et plus, choisi par personnage) : le vérifie régulièrement et le réactive peu après votre résurrection.
+## Notes-deDE: Hält dein Aufspüren aktiv (Kräuter, Mineralien, Jägerfährten und mehr, pro Charakter gewählt): prüft es regelmäßig und aktiviert es kurz nach deiner Wiederbelebung wieder.
 ## Author: emmanuel-h
 ## Version: @project-version@
 ## Category: Professions
@@ -14,4 +16,5 @@
 ## AddonCompartmentFuncOnEnter: AlwaysTracking_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: AlwaysTracking_OnAddonCompartmentLeave
 
+Locales.lua
 AlwaysTracking.lua

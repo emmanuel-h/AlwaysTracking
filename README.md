@@ -47,6 +47,15 @@ wait after resurrection, whether to replace another tracking, and the chat messa
 
 `/alwaystracking` works too.
 
+## Languages
+
+The options, chat messages and help are in English, French and German, following the game's
+language. Tracking names always come from the game itself, so they match your client in any
+language, and `/at track` understands them (`/at track herbes`, `/at track erz`).
+
+To add a language, copy the French block in [Locales.lua](Locales.lua), change the locale code
+(such as `esES`) and translate the right-hand side of each line. Lines you leave out show in English.
+
 ## Key press mode
 
 Some clients refuse to turn tracking on from a timer. If that happens, the addon says so in chat
