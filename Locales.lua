@@ -1,16 +1,22 @@
 -- Translations. The English text is the key: a line missing from a language shows in English.
 -- To add a language, copy one block, change the locale code (see GetLocale()) and translate the
--- right-hand side. Keep %s and %d in the same order: they are filled in by the addon.
+-- right-hand side, then add the language to LANGUAGES. Keep %s and %d in the same order: they are
+-- filled in by the addon.
 local _, ns = ...
 
-local L = setmetatable({}, { __index = function(_, key) return key end })
-ns.L = L
+local LOCALES, ALIASES = {}, {}
 
-local locale = GetLocale()
-
-if locale == "frFR" then
+-- The languages offered in the options, each named in its own language.
+ns.LANGUAGES = {
+  { code = "enUS", name = "English" },
+  { code = "frFR", name = "Français" },
+  { code = "deDE", name = "Deutsch" },
+}
+do
+  local L = {}
+  LOCALES.frFR = L
   -- Words /at track and /at alternate understand, besides the game's own tracking names.
-  ns.ALIASES = {
+  ALIASES.frFR = {
     herbe = "herbs", herbes = "herbs", herboristerie = "herbs",
     minerai = "minerals", minerais = "minerals", gisement = "minerals", minage = "minerals",
     ["trésor"] = "treasure", tresor = "treasure",
@@ -116,9 +122,19 @@ if locale == "frFR" then
   L["chat message on."] = "message activé."
   L["chat message off."] = "message désactivé."
 
-elseif locale == "deDE" then
+  L["Language"] = "Langue"
+  L["Game Language"] = "Langue du jeu"
+  L["language: %s."] = "langue : %s."
+  L["the addon's language"] = "la langue de l'addon"
+  L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "La langue des options, des messages et de l'aide. Les noms des autres sorts de suivi, comme le pistage des chasseurs, viennent toujours du jeu."
+
+end
+
+do
+  local L = {}
+  LOCALES.deDE = L
   -- Words /at track and /at alternate understand, besides the game's own tracking names.
-  ns.ALIASES = {
+  ALIASES.deDE = {
     ["kräuter"] = "herbs", ["kräuterkunde"] = "herbs",
     erz = "minerals", bergbau = "minerals", mineralien = "minerals",
     schatz = "treasure", ["schätze"] = "treasure",
@@ -223,4 +239,38 @@ elseif locale == "deDE" then
   L["only learned tracking can be chosen."] = "nur erlerntes Aufspüren kann gewählt werden."
   L["chat message on."] = "Chatnachricht an."
   L["chat message off."] = "Chatnachricht aus."
+
+  L["Language"] = "Sprache"
+  L["Game Language"] = "Sprache des Spiels"
+  L["language: %s."] = "Sprache: %s."
+  L["the addon's language"] = "die Sprache des Addons"
+  L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "Die Sprache der Optionen, Meldungen und Hilfe. Die Namen anderer Aufspür-Zauber, etwa für Jäger, kommen immer aus dem Spiel."
+end
+
+-- The language in use: a code from LANGUAGES, or "auto" for the game's language.
+local current = GetLocale()
+
+function ns.SetLanguage(code)
+  current = (code == nil or code == "auto") and GetLocale() or code
+end
+
+-- True when the addon shows another language than the game's, so the game's spell names don't
+-- match it.
+function ns.LanguageDiffers()
+  return current ~= GetLocale() and not (current == "enUS" and GetLocale() == "enGB")
+end
+
+-- L["English text"] gives the text in the language in use, looked up each time, so a language
+-- change applies at once.
+ns.L = setmetatable({}, {
+  __index = function(_, key)
+    local strings = LOCALES[current]
+    return strings and strings[key] or key
+  end,
+})
+
+-- Every language's words for the gathering kinds, so /at track herbes works on any client.
+ns.ALIASES = {}
+for _, words in pairs(ALIASES) do
+  for word, kind in pairs(words) do ns.ALIASES[word] = kind end
 end

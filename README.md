@@ -25,7 +25,8 @@ Click **Always Tracking** in the addon compartment (the button at the top of the
 `/at options`, or open Options > AddOns > Always Tracking. The panel sets this character's tracking,
 whether unlearned gathering tracking can be chosen, alternating (on or off per character, the
 second tracking, seconds between switches, only while mounted), how often to check, how long to
-wait after resurrection, whether to replace another tracking, and the chat message.
+wait after resurrection, whether to replace another tracking, the addon's language, and the chat
+message.
 
 ## Commands
 
@@ -43,18 +44,25 @@ wait after resurrection, whether to replace another tracking, and the chat messa
 | `/at now` | Check right away |
 | `/at override` | Also replace another tracking that is on |
 | `/at unlearned` | Toggle choosing gathering tracking this character hasn't learned yet |
+| `/at language auto\|en\|fr\|de` | The addon's language; `auto` follows the game |
 | `/at quiet` | Toggle the chat message when tracking is turned back on |
 
 `/alwaystracking` works too.
 
 ## Languages
 
-The options, chat messages and help are in English, French and German, following the game's
-language. Tracking names always come from the game itself, so they match your client in any
-language, and `/at track` understands them (`/at track herbes`, `/at track erz`).
+The options, chat messages and help are in English, French and German. They follow the game's
+language unless you pick one with the **Language** option (or with `/at language`). The change
+applies right away, without a `/reload`.
+
+Tracking names come from the game, so they match your client. When you pick a language other than
+the game's, Find Herbs, Find Minerals, Find Treasure and Find Fish use the addon's translation, but
+other tracking spells such as hunter tracks keep the game's name. `/at track` understands the
+gathering words of every language (`/at track herbes`, `/at track erz`).
 
 To add a language, copy the French block in [Locales.lua](Locales.lua), change the locale code
-(such as `esES`) and translate the right-hand side of each line. Lines you leave out show in English.
+(such as `esES`), translate the right-hand side of each line, and add the language to `LANGUAGES`
+at the top of the file. Lines you leave out show in English.
 
 ## Key press mode
 

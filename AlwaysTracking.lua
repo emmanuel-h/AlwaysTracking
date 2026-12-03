@@ -29,6 +29,7 @@ local DEFAULTS = {
   unlearned = false, -- also offer gathering tracking the character hasn't learned yet
   alternateEvery = 3,       -- seconds between switches when alternating two trackings
   alternateMounted = true,  -- alternate only while mounted or in a travel form
+  language = "auto",        -- "auto" follows the game's language, else a code from ns.LANGUAGES
 }
 
 -- Druid travel forms count as mounted for alternating: Travel Form, Swift Flight Form, Flight Form.
@@ -86,11 +87,15 @@ local function IsValidKey(key)
   return type(key) == "string" and (KINDS[key] ~= nil or SpellOf(key) ~= nil)
 end
 
--- The name to show for a tracking: the game's own spell name, so it reads in the player's
--- language, else the English name.
+-- The name to show for a tracking: the game's own spell name, so it reads in the game's language.
+-- When the addon is set to another language, gathering kinds use the addon's translation instead;
+-- other spells only have the game's name.
 local function Label(key)
   local kind = KINDS[key]
-  if kind then return SpellName(kind.spell) or L[kind.label] end
+  if kind then
+    if ns.LanguageDiffers() then return L[kind.label] end
+    return SpellName(kind.spell) or L[kind.label]
+  end
   local spellID = SpellOf(key)
   return spellID and SpellName(spellID) or L["spell %s"]:format(tostring(spellID))
 end
@@ -441,12 +446,20 @@ local function OnBlocked(event, blockedAddon)
   end
 end
 
+local function LanguageName(code)
+  for _, language in ipairs(ns.LANGUAGES) do
+    if language.code == code then return language.name end
+  end
+end
+
 local function InitDB()
   AlwaysTrackingDB = AlwaysTrackingDB or {}
   db = AlwaysTrackingDB
   for key, value in pairs(DEFAULTS) do
     if db[key] == nil then db[key] = value end
   end
+  if db.language ~= "auto" and not LanguageName(db.language) then db.language = "auto" end
+  ns.SetLanguage(db.language)
 
   AlwaysTrackingCharDB = AlwaysTrackingCharDB or {}
   charDB = AlwaysTrackingCharDB
@@ -566,6 +579,20 @@ local function AddSlider(nameKey, tooltipKey, minimum, maximum, unitKey, key, on
   end)
 end
 
+local function SetLanguage(code)
+  db.language = code
+  ns.SetLanguage(code)
+  RefreshPanel()
+end
+
+local function LanguageOptions()
+  local options = { { value = "auto", text = L["Game Language"] } }
+  for _, language in ipairs(ns.LANGUAGES) do
+    options[#options + 1] = { value = language.code, text = language.name }
+  end
+  return options
+end
+
 -- The tracking choices for a dropdown, from the spells this character knows (plus unlearned
 -- gathering tracking with Offer Unlearned Tracking). A current choice that isn't listed (a spell it
 -- forgot) is added, so the dropdown never shows a blank.
@@ -623,6 +650,9 @@ local function RegisterOptions()
   AddCheckbox("Replace Other Tracking", "Also turn the chosen tracking on when you picked another one yourself.",
     function() return db.override end,
     function(value) db.override = value; Check("manual") end)
+  AddDropdown("Language",
+    "The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game.",
+    LanguageOptions, function() return db.language end, SetLanguage)
   AddCheckbox("Chat Message", "Say so in chat when the tracking is turned back on.",
     function() return db.verbose end,
     function(value) db.verbose = value end)
@@ -764,8 +794,12 @@ local function PrintHelp()
   Print("  /at now - " .. L["check right away"])
   Print("  /at override - " .. L["also replace another tracking that is on"])
   Print("  /at unlearned - " .. L["toggle choosing gathering tracking this character hasn't learned yet"])
+  Print("  /at language auto | en | fr | de - " .. L["the addon's language"])
   Print("  /at quiet - " .. L["toggle the chat message when tracking is turned back on"])
 end
+
+-- /at language accepts a short code or the locale code.
+local LANGUAGE_WORDS = { en = "enUS", fr = "frFR", de = "deDE", enus = "enUS", frfr = "frFR", dede = "deDE" }
 
 SLASH_ALWAYSTRACKING1 = "/alwaystracking"
 SLASH_ALWAYSTRACKING2 = "/at"
@@ -833,6 +867,14 @@ SlashCmdList.ALWAYSTRACKING = function(input)
   elseif cmd == "unlearned" then
     db.unlearned = not db.unlearned
     Print(db.unlearned and L["unlearned gathering tracking can be chosen."] or L["only learned tracking can be chosen."])
+  elseif cmd == "language" or cmd == "lang" then
+    local code = arg == "auto" and "auto" or LANGUAGE_WORDS[arg]
+    if code then
+      SetLanguage(code)
+      Print(L["language: %s."]:format(code == "auto" and L["Game Language"] or LanguageName(code)))
+    else
+      Print(L["choose from: %s."]:format("auto, en, fr, de"))
+    end
   elseif cmd == "quiet" then
     db.verbose = not db.verbose
     Print(db.verbose and L["chat message on."] or L["chat message off."])
