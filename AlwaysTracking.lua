@@ -58,7 +58,8 @@ local applying = false   -- inside our own SetTracking call
 local verifying = false  -- waiting to see whether the last call took
 local inputMode = false  -- timed calls are refused: act on the player's next key press
 local blocked = false    -- refused on key presses too: give up until /reload
-local switching = false  -- the player just chose a tracking: replace the one that is on
+local switching = false  -- the player just chose a tracking (true) or changed form ("form"): replace the one that is on
+local lastForm           -- the form (its spell ID) at the last form change, to see what changed
 local appliedKey         -- the choice the last SetTracking call was for
 local waitingToLearn = false  -- the chosen tracking isn't known yet: check when spells change
 local misses = 0
@@ -122,8 +123,41 @@ local function AutoKey()
   return best or FALLBACK_KEY
 end
 
-local function CurrentKey()
+-- The form the player is in, as its spell ID, or nil when not in one.
+local function FormSpell()
+  local index = GetShapeshiftForm and GetShapeshiftForm()
+  if not index or IsSecret(index) or index == 0 then return nil end
+  local _, _, _, spellID = GetShapeshiftFormInfo(index)
+  if IsSecret(spellID) then return nil end
+  return spellID
+end
+
+-- The forms this character knows, in stance bar order.
+local function KnownForms()
+  local forms = {}
+  for index = 1, GetNumShapeshiftForms and GetNumShapeshiftForms() or 0 do
+    local _, _, _, spellID = GetShapeshiftFormInfo(index)
+    if spellID and not IsSecret(spellID) then
+      forms[#forms + 1] = { spellID = spellID, name = SpellName(spellID) or L["spell %s"]:format(spellID) }
+    end
+  end
+  return forms
+end
+
+-- The character's own choice, the tracking it keeps outside forms with a tracking of their own.
+local function MainKey()
   return charDB.tracker or AutoKey()
+end
+
+-- The tracking for a form (its spell ID, nil for no form): the form's own, else the main one.
+local function KeyInForm(formSpell)
+  return formSpell and charDB.forms[formSpell] or MainKey()
+end
+
+-- The tracking to keep on now. A druid can keep another one in a form, such as Track Humanoids
+-- in Cat Form.
+local function CurrentKey()
+  return KeyInForm(FormSpell())
 end
 
 -- The second tracking when alternating: the character's choice, else the first gathering kind it
@@ -270,6 +304,26 @@ local function Choose(key)
   Check("manual")
 end
 
+-- The tracking to keep on in a form (nil for the main tracking), from the panel or /at form.
+local function ChooseForForm(formSpell, key)
+  charDB.forms[formSpell] = key
+  if FormSpell() == formSpell then
+    switching = true
+    Check("manual")
+  end
+end
+
+-- Entering or leaving a form whose tracking differs replaces the tracking that is on.
+local function OnFormChanged()
+  local form = FormSpell()
+  if form ~= lastForm then
+    local before = KeyInForm(lastForm)
+    lastForm = form
+    if CurrentKey() ~= before then switching = switching or "form" end
+  end
+  Check("form")
+end
+
 local function StartRetry()
   if not retryTicker and not inputMode then
     retryTicker = C_Timer.NewTicker(RETRY, function() Check("retry") end)
@@ -303,7 +357,8 @@ local function Verify()
       db.restored = db.restored + 1
       restoredThisSession = restoredThisSession + 1
     end
-    if db.verbose then
+    -- No message for a form change: the player sees the form, and it would repeat at each one.
+    if db.verbose and switching ~= "form" then
       local line
       if switching then
         line = L["%s turned on."]:format(Label(CurrentKey()))
@@ -487,6 +542,10 @@ local function InitDB()
   if charDB.tracker ~= nil and not IsValidKey(charDB.tracker) then charDB.tracker = nil end
   if charDB.alternateWith ~= nil and not IsValidKey(charDB.alternateWith) then charDB.alternateWith = nil end
   charDB.alternate = charDB.alternate == true
+  if type(charDB.forms) ~= "table" then charDB.forms = {} end
+  for formSpell, key in pairs(charDB.forms) do
+    if type(formSpell) ~= "number" or not IsValidKey(key) then charDB.forms[formSpell] = nil end
+  end
   if type(db.restored) ~= "number" then db.restored = 0 end
 end
 
@@ -514,10 +573,12 @@ end
 -- Blizzard's settings by walking every registered setting, and reading an addon's setting there
 -- taints the click, so the game blocks the action (UseAction). The controls read and write db and
 -- charDB directly, so the panel and the slash commands change the same saved values.
-local settingsCategory, panel
+-- The controls sit on content, inside a scroll frame, so they stay reachable in a small window.
+local settingsCategory, panel, content
 local refreshers = {}  -- each redraws one control's text and value, in the language in use
 
-local LEFT, CONTROL_X, ROW = 16, 260, 30
+-- Spacing is tight enough that a druid's five sections fit the options window without scrolling.
+local LEFT, CONTROL_X, ROW = 16, 260, 28
 local y = 0
 
 local function OnRefresh(fn)
@@ -541,23 +602,23 @@ end
 
 -- A section title with a line under it.
 local function AddHeader(nameKey)
-  y = y - 10
-  local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+  y = y - 6
+  local text = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
   text:SetPoint("TOPLEFT", LEFT, y)
-  local line = panel:CreateTexture(nil, "ARTWORK")
+  local line = content:CreateTexture(nil, "ARTWORK")
   line:SetColorTexture(1, 1, 1, 0.15)
   line:SetHeight(1)
   line:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -5)
-  line:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
+  line:SetPoint("RIGHT", content, "RIGHT", -LEFT, 0)
   OnRefresh(function() text:SetText(L[nameKey]) end)
-  y = y - 32
+  y = y - 30
 end
 
 -- A row: its name on the left, its control at CONTROL_X. Hovering the row shows the tooltip.
 local function AddRow(nameKey, tooltipKey)
-  local row = CreateFrame("Frame", nil, panel)
+  local row = CreateFrame("Frame", nil, content)
   row:SetPoint("TOPLEFT", LEFT, y)
-  row:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
+  row:SetPoint("RIGHT", content, "RIGHT", -LEFT, 0)
   row:SetHeight(ROW - 2)
   row:EnableMouse(true)
   local label = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -680,20 +741,115 @@ local function ChoiceOptions(getCurrent, unlearnedKey)
   end
 end
 
+-- Druids get a section to keep another tracking on in each form. The form list starts on the
+-- current form, else the first one.
+local selectedForm
+
+local function SelectedForm()
+  local forms = KnownForms()
+  for _, form in ipairs(forms) do
+    if form.spellID == selectedForm then return selectedForm end
+  end
+  selectedForm = FormSpell() or (forms[1] and forms[1].spellID)
+  return selectedForm
+end
+
+local MAIN = "main"  -- the form tracking dropdown's value for "keep the main tracking"
+
+local function FormOptions()
+  local options = {}
+  for _, form in ipairs(KnownForms()) do
+    options[#options + 1] = { value = form.spellID, text = form.name }
+  end
+  return options
+end
+
+local function FormKey()
+  local form = SelectedForm()
+  return form and charDB.forms[form] or MAIN
+end
+
+local function AddFormSection()
+  AddHeader("Druid Forms")
+  local _, formDropdown = AddDropdown("Form",
+    "The form to choose a tracking for. It starts on the form you are in.",
+    FormOptions, SelectedForm, function(value) selectedForm = value end)
+
+  local choices = ChoiceOptions(function()
+    local form = SelectedForm()
+    return form and charDB.forms[form]
+  end, "unlearned")
+  local function TrackingOptions()
+    local options = { { value = MAIN, text = L["Main Tracking"] } }
+    for _, option in ipairs(choices()) do options[#options + 1] = option end
+    return options
+  end
+  local _, trackingDropdown = AddDropdown("Tracking in This Form",
+    "The tracking to keep on in this form, such as Track Humanoids in Cat Form. Main Tracking keeps this character's tracking from the Tracking section.",
+    TrackingOptions, FormKey,
+    function(value)
+      local form = SelectedForm()
+      if form then ChooseForForm(form, value ~= MAIN and value or nil) end
+    end)
+
+  OnRefresh(function()
+    if formDropdown.SetDefaultText then
+      formDropdown:SetDefaultText(L["No forms yet"])
+      formDropdown:GenerateMenu()
+    end
+    trackingDropdown:SetEnabled(SelectedForm() ~= nil)
+  end)
+end
+
+local SCROLL_STEP = 40  -- pixels per mouse wheel notch
+
+-- A scroll frame filling the panel, holding content. The scroll bar shows only when the options
+-- are taller than the window; the mouse wheel scrolls them too. If the client lacks Blizzard's
+-- scroll bar, the mouse wheel still works.
+local function AddScrollFrame()
+  local scroll = CreateFrame("ScrollFrame", nil, panel)
+  scroll:SetPoint("TOPLEFT", 0, -4)
+  scroll:SetPoint("BOTTOMRIGHT", -20, 4)
+  content = CreateFrame("Frame", nil, scroll)
+  content:SetSize(1, 1)
+  scroll:SetScrollChild(content)
+  scroll:SetScript("OnSizeChanged", function(_, width) content:SetWidth(width) end)
+
+  local ok, bar = pcall(CreateFrame, "EventFrame", nil, panel, "MinimalScrollBar")
+  if ok and bar and bar.SetScrollPercentage and ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar then
+    bar:SetPoint("TOPRIGHT", -6, -8)
+    bar:SetPoint("BOTTOMRIGHT", -6, 8)
+    ScrollUtil.InitScrollFrameWithScrollBar(scroll, bar)
+    scroll:HookScript("OnScrollRangeChanged", function(self)
+      bar:SetShown(self:GetVerticalScrollRange() > 0)
+    end)
+  elseif ok and bar then
+    bar:Hide()
+  end
+  if not scroll:GetScript("OnMouseWheel") then
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+      local value = self:GetVerticalScroll() - delta * SCROLL_STEP
+      self:SetVerticalScroll(math.max(0, math.min(self:GetVerticalScrollRange(), value)))
+    end)
+  end
+end
+
 local function RegisterOptions()
   if not (Settings and Settings.RegisterCanvasLayoutCategory) then return end
   panel = CreateFrame("Frame")
   panel:Hide()
+  AddScrollFrame()
 
-  local title = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
+  local title = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
   title:SetPoint("TOPLEFT", LEFT, -12)
   title:SetText("Always Tracking")
-  local restored = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  local restored = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
   restored:SetPoint("LEFT", title, "RIGHT", 16, 0)
-  restored:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
+  restored:SetPoint("RIGHT", content, "RIGHT", -LEFT, 0)
   restored:SetJustifyH("LEFT")
   OnRefresh(function() restored:SetText(RestoredText()) end)
-  y = -40
+  y = -38
 
   AddHeader("Tracking")
   AddCheckbox("Enabled", "Keep the chosen tracking on.",
@@ -701,7 +857,7 @@ local function RegisterOptions()
     function(value) db.enabled = value; Check("manual") end)
   local row, dropdown = AddDropdown("Tracking (This Character)",
     "Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows.",
-    ChoiceOptions(CurrentKey, "unlearned"), CurrentKey, Choose)
+    ChoiceOptions(MainKey, "unlearned"), MainKey, Choose)
   AddUnlearnedBox(row, dropdown, "unlearned")
 
   AddHeader("Checks")
@@ -727,6 +883,9 @@ local function RegisterOptions()
     function() return db.alternateMounted end,
     function(value) db.alternateMounted = value end)
 
+  local _, class = UnitClass("player")
+  if class == "DRUID" then AddFormSection() end
+
   AddHeader("Display")
   AddDropdown("Language",
     "The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game.",
@@ -735,6 +894,7 @@ local function RegisterOptions()
     function() return db.verbose end,
     function(value) db.verbose = value end)
 
+  content:SetHeight(-y + 12)
   panel:SetScript("OnShow", RefreshPanel)
   settingsCategory = Settings.RegisterCanvasLayoutCategory(panel, "Always Tracking")
   Settings.RegisterAddOnCategory(settingsCategory)
@@ -783,6 +943,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function(_, event, ...)
   if event == "PLAYER_LOGIN" then
     InitDB()
+    lastForm = FormSpell()
     StartTicker()
     StartAlternating()
     RegisterOptions()
@@ -805,8 +966,9 @@ events:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_REGEN_ENABLED" then
     if pending then Check("combat") end
   elseif event == "UPDATE_SHAPESHIFT_FORM" then
-    -- A form can make the chosen tracking castable, such as Cat Form for Track Humanoids.
-    Check("form")
+    -- A form can have its own tracking, or make the chosen one castable, such as Cat Form for
+    -- Track Humanoids.
+    OnFormChanged()
   elseif event == "SPELLS_CHANGED" then
     -- Learning the chosen tracking, such as Find Minerals from a Mining trainer, turns it on.
     if waitingToLearn then Check("learned") end
@@ -849,6 +1011,52 @@ local function PrintNoMatch(arg, includeUnlearned, unlearnedCommand)
   end
 end
 
+local function FormLine(form)
+  local key = charDB.forms[form.spellID]
+  return L["%s: %s"]:format(form.name, key and Label(key) or L["Main Tracking"])
+end
+
+-- /at form lists the forms with a tracking of their own; /at form <form> [<name> | main] shows
+-- or sets one. The form is matched by part of its name, such as "cat".
+local function FormCommand(arg)
+  local forms = KnownForms()
+  if arg == "" then
+    local lines = {}
+    for _, form in ipairs(forms) do
+      if charDB.forms[form.spellID] then lines[#lines + 1] = FormLine(form) end
+    end
+    Print(#lines > 0 and L["form tracking: %s."]:format(table.concat(lines, ", "))
+      or L["no form has its own tracking."])
+    return
+  end
+  local word, rest = arg:match("^(%S+)%s*(.-)$")
+  local form
+  for _, candidate in ipairs(forms) do
+    if candidate.name:lower():find(word, 1, true) then
+      form = candidate
+      break
+    end
+  end
+  if not form then
+    Print(L["no form matches '%s'."]:format(word))
+    local names = {}
+    for _, candidate in ipairs(forms) do names[#names + 1] = candidate.name end
+    if #names > 0 then Print(L["choose from: %s."]:format(table.concat(names, ", "))) end
+    return
+  end
+  if rest == "main" or rest == "auto" then
+    ChooseForForm(form.spellID, nil)
+  elseif rest ~= "" then
+    local key = FindTracker(rest, db.unlearned)
+    if not key then
+      PrintNoMatch(rest, db.unlearned, "/at unlearned")
+      return
+    end
+    ChooseForForm(form.spellID, key)
+  end
+  Print(FormLine(form) .. ".")
+end
+
 local function PrintStatus()
   Print(L["%s, tracking %s, check every %d min, %s."]:format(
     db.enabled and ("|cff00ff00" .. L["on"] .. "|r") or ("|cffff0000" .. L["off"] .. "|r"),
@@ -871,6 +1079,7 @@ local function PrintHelp()
   Print("  /at on | off - " .. L["turn the addon on or off"])
   Print("  /at track <name> - " .. L["this character's tracking, such as herbs, ore or beasts"])
   Print("  /at track auto - " .. L["go back to the first gathering tracking this character knows"])
+  Print("  /at form <form> <name | main> - " .. L["the tracking to keep on in a form, such as /at form cat humanoids"])
   Print("  /at alternate - " .. L["toggle alternating with a second tracking, such as herbs and ore"])
   Print("  /at alternate <name> - " .. L["alternate with this tracking"])
   Print("  /at interval <minutes> - " .. L["how often to check (1-60)"])
@@ -908,6 +1117,8 @@ SlashCmdList.ALWAYSTRACKING = function(input)
     else
       PrintNoMatch(arg, db.unlearned, "/at unlearned")
     end
+  elseif cmd == "form" then
+    FormCommand(arg)
   elseif cmd == "alternate" or cmd == "alt" then
     if arg == "" then
       charDB.alternate = not charDB.alternate

@@ -10,6 +10,8 @@ hunter tracks, or any other tracking spell your character knows.
   character hasn't learned yet, such as Find Minerals before learning Mining. It turns on as soon as the
   character learns it.
 - Tracking that needs a form, such as a druid's Track Humanoids, turns on when you enter that form.
+- A druid can keep another tracking on in each form, such as Track Humanoids in Cat Form and Find
+  Herbs the rest of the time. It switches as you change form, without a chat message.
 - **Alternate Tracking** switches between two trackings every few seconds while you ride, so herbs
   and ore both show on the minimap. When you dismount, it goes back to your main tracking. Each
   switch is a spell cast and takes the global cooldown, so it pauses in combat and while casting.
@@ -25,7 +27,8 @@ hunter tracks, or any other tracking spell your character knows.
 ## Options
 
 Click **Always Tracking** in the addon compartment (the button at the top of the minimap), type
-`/at options`, or open Options > AddOns > Always Tracking. The panel has four sections:
+`/at options`, or open Options > AddOns > Always Tracking. The panel has four sections, five for
+druids:
 
 - **Tracking**: on or off, and this character's tracking. The **Unlearned** box beside the list
   adds the gathering tracking the character hasn't learned yet.
@@ -33,6 +36,8 @@ Click **Always Tracking** in the addon compartment (the button at the top of the
   another tracking.
 - **Alternating**: on or off for this character, the second tracking (with its own **Unlearned**
   box), seconds between switches, and whether to alternate only while mounted.
+- **Druid Forms** (druids only): pick a form, then the tracking to keep on in it, or **Main
+  Tracking** to keep the one from the Tracking section.
 - **Display**: the addon's language and the chat message.
 
 ## Commands
@@ -44,6 +49,8 @@ Click **Always Tracking** in the addon compartment (the button at the top of the
 | `/at on` / `/at off` | Turn the addon on or off |
 | `/at track <name>` | Choose this character's tracking: `herbs`, `minerals` (or `ore`), `treasure`, `fish`, or part of any tracking's name, such as `beasts`. With no name, lists the choices |
 | `/at track auto` | Go back to the first gathering tracking this character knows |
+| `/at form` | List the forms that have a tracking of their own |
+| `/at form <form> <name>` | Keep this tracking on in a form, matched by part of its name: `/at form cat humanoids`. `main` goes back to the main tracking |
 | `/at alternate` | Toggle alternating this character's tracking with a second one |
 | `/at alternate <name>` | Alternate with this tracking, such as `ore` |
 | `/at interval <minutes>` | How often to check (1-60) |

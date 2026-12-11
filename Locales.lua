@@ -141,6 +141,19 @@ do
   L["Turned your tracking back on %d times"] = "A réactivé votre suivi %d fois"
   L["(%d this session)"] = "(%d pendant cette session)"
 
+  L["Druid Forms"] = "Formes de druide"
+  L["Form"] = "Forme"
+  L["The form to choose a tracking for. It starts on the form you are in."] = "La forme pour laquelle choisir un suivi. Elle commence sur la forme dans laquelle vous êtes."
+  L["Tracking in This Form"] = "Suivi dans cette forme"
+  L["The tracking to keep on in this form, such as Track Humanoids in Cat Form. Main Tracking keeps this character's tracking from the Tracking section."] = "Le suivi à garder actif dans cette forme, par exemple le pistage des humanoïdes en forme de félin. Suivi principal garde le suivi de ce personnage choisi dans la section Suivi."
+  L["Main Tracking"] = "Suivi principal"
+  L["No forms yet"] = "Aucune forme pour l'instant"
+  L["%s: %s"] = "%s : %s"
+  L["form tracking: %s."] = "suivi par forme : %s."
+  L["no form has its own tracking."] = "aucune forme n'a son propre suivi."
+  L["no form matches '%s'."] = "aucune forme ne correspond à « %s »."
+  L["the tracking to keep on in a form, such as /at form cat humanoids"] = "le suivi à garder dans une forme, par exemple /at form félin humanoïdes"
+
 end
 
 do
@@ -271,6 +284,19 @@ do
   L["Turned your tracking back on once"] = "Hat dein Aufspüren einmal wieder aktiviert"
   L["Turned your tracking back on %d times"] = "Hat dein Aufspüren %d-mal wieder aktiviert"
   L["(%d this session)"] = "(%d in dieser Sitzung)"
+
+  L["Druid Forms"] = "Druidengestalten"
+  L["Form"] = "Gestalt"
+  L["The form to choose a tracking for. It starts on the form you are in."] = "Die Gestalt, für die du ein Aufspüren wählst. Sie beginnt mit der Gestalt, in der du bist."
+  L["Tracking in This Form"] = "Aufspüren in dieser Gestalt"
+  L["The tracking to keep on in this form, such as Track Humanoids in Cat Form. Main Tracking keeps this character's tracking from the Tracking section."] = "Das Aufspüren, das in dieser Gestalt aktiv bleibt, etwa Humanoide aufspüren in Katzengestalt. Haupt-Aufspüren behält das Aufspüren dieses Charakters aus dem Abschnitt Aufspüren."
+  L["Main Tracking"] = "Haupt-Aufspüren"
+  L["No forms yet"] = "Noch keine Gestalt"
+  L["%s: %s"] = "%s: %s"
+  L["form tracking: %s."] = "Aufspüren je Gestalt: %s."
+  L["no form has its own tracking."] = "keine Gestalt hat ein eigenes Aufspüren."
+  L["no form matches '%s'."] = "keine Gestalt passt zu „%s“."
+  L["the tracking to keep on in a form, such as /at form cat humanoids"] = "das Aufspüren in einer Gestalt, etwa /at form katze humanoide"
 end
 
 -- The language in use: a code from LANGUAGES, or "auto" for the game's language.

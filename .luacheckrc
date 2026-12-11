@@ -25,7 +25,10 @@ read_globals = {
   "EventUtil",
   "GameTooltip",
   "GetLocale",
+  "GetNumShapeshiftForms",
+  "GetShapeshiftForm",
   "GetShapeshiftFormID",
+  "GetShapeshiftFormInfo",
   "GetTime",
   "hooksecurefunc",
   "InCombatLockdown",
@@ -33,6 +36,7 @@ read_globals = {
   "IsMounted",
   "issecretvalue",
   "MinimalSliderWithSteppersMixin",
+  "ScrollUtil",
   -- Only the Settings functions the options panel uses. Registering Blizzard settings (proxy,
   -- add-on or CVar settings, vertical layouts) taints action bar clicks in this client, so the
   -- game blocks them: see the options panel comment in AlwaysTracking.lua.
@@ -42,6 +46,7 @@ read_globals = {
   "UnitAffectingCombat",
   "UnitCastingInfo",
   "UnitChannelInfo",
+  "UnitClass",
   "UnitIsDeadOrGhost",
   "UnitOnTaxi",
 }
