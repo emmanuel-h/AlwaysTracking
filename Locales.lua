@@ -45,7 +45,10 @@ do
   L["%s is on"] = "%s est actif"
   L["another tracking"] = "un autre suivi"
   L["%s turned on."] = "%s activé."
-  L["%s turned back on."] = "%s réactivé."
+  L["%s back on (first time)."] = "%s réactivé (première fois)."
+  L["%s back on (%d times)."] = "%s réactivé (%d fois)."
+  L["Back on once."] = "Réactivé une fois."
+  L["Back on %d times."] = "Réactivé %d fois."
   L["Timed attempts don't take, so tracking now turns on with your next movement key or click."] = "Les tentatives automatiques ne fonctionnent pas : le suivi s'active désormais à votre prochaine touche de déplacement ou à votre prochain clic."
   L["error: %s"] = "erreur : %s"
   L["disabled"] = "désactivé"
@@ -133,6 +136,11 @@ do
   L["the addon's language"] = "la langue de l'addon"
   L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "La langue des options, des messages et de l'aide. Les noms des autres sorts de suivi, comme le pistage des chasseurs, viennent toujours du jeu."
 
+  L["Hasn't needed to turn your tracking back on yet."] = "N'a encore jamais eu besoin de réactiver votre suivi."
+  L["Turned your tracking back on once"] = "A réactivé votre suivi une fois"
+  L["Turned your tracking back on %d times"] = "A réactivé votre suivi %d fois"
+  L["(%d this session)"] = "(%d pendant cette session)"
+
 end
 
 do
@@ -168,7 +176,10 @@ do
   L["%s is on"] = "%s ist aktiv"
   L["another tracking"] = "ein anderes Aufspüren"
   L["%s turned on."] = "%s aktiviert."
-  L["%s turned back on."] = "%s wieder aktiviert."
+  L["%s back on (first time)."] = "%s wieder aktiviert (zum ersten Mal)."
+  L["%s back on (%d times)."] = "%s wieder aktiviert (%d-mal)."
+  L["Back on once."] = "Einmal wieder aktiviert."
+  L["Back on %d times."] = "%d-mal wieder aktiviert."
   L["Timed attempts don't take, so tracking now turns on with your next movement key or click."] = "Zeitgesteuerte Versuche greifen nicht, daher wird das Aufspüren ab jetzt mit deiner nächsten Bewegungstaste oder deinem nächsten Klick aktiviert."
   L["error: %s"] = "Fehler: %s"
   L["disabled"] = "deaktiviert"
@@ -255,6 +266,11 @@ do
   L["language: %s."] = "Sprache: %s."
   L["the addon's language"] = "die Sprache des Addons"
   L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "Die Sprache der Optionen, Meldungen und Hilfe. Die Namen anderer Aufspür-Zauber, etwa für Jäger, kommen immer aus dem Spiel."
+
+  L["Hasn't needed to turn your tracking back on yet."] = "Musste dein Aufspüren noch nie wieder aktivieren."
+  L["Turned your tracking back on once"] = "Hat dein Aufspüren einmal wieder aktiviert"
+  L["Turned your tracking back on %d times"] = "Hat dein Aufspüren %d-mal wieder aktiviert"
+  L["(%d this session)"] = "(%d in dieser Sitzung)"
 end
 
 -- The language in use: a code from LANGUAGES, or "auto" for the game's language.

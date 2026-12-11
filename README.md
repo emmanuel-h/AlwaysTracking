@@ -18,6 +18,9 @@ hunter tracks, or any other tracking spell your character knows.
 - Stays off in battlegrounds and arenas.
 - Leaves another tracking you picked yourself alone (unless override is on). Choosing a tracking in
   the options or with `/at track` switches to it right away.
+- Counts how many times it turned your tracking back on, for all your characters together and for
+  this session. The count shows in the addon compartment tooltip, at the top of the options and
+  with `/at`.
 
 ## Options
 
@@ -36,7 +39,7 @@ Click **Always Tracking** in the addon compartment (the button at the top of the
 
 | Command | What it does |
 | --- | --- |
-| `/at` | Show status |
+| `/at` | Show status, and how many times tracking was turned back on |
 | `/at options` | Open the options panel |
 | `/at on` / `/at off` | Turn the addon on or off |
 | `/at track <name>` | Choose this character's tracking: `herbs`, `minerals` (or `ore`), `treasure`, `fish`, or part of any tracking's name, such as `beasts`. With no name, lists the choices |

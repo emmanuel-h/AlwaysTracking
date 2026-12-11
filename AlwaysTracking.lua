@@ -31,6 +31,7 @@ local DEFAULTS = {
   alternateEvery = 3,       -- seconds between switches when alternating two trackings
   alternateMounted = true,  -- alternate only while mounted or in a travel form
   language = "auto",        -- "auto" follows the game's language, else a code from ns.LANGUAGES
+  restored = 0,             -- times the addon turned tracking back on, all characters together
 }
 
 -- Druid travel forms count as mounted for alternating: Travel Form, Swift Flight Form, Flight Form.
@@ -61,6 +62,7 @@ local switching = false  -- the player just chose a tracking: replace the one th
 local appliedKey         -- the choice the last SetTracking call was for
 local waitingToLearn = false  -- the chosen tracking isn't known yet: check when spells change
 local misses = 0
+local restoredThisSession = 0
 local resurrectedAt = -math.huge
 local status = L["starting"]
 
@@ -296,8 +298,21 @@ local function Verify()
   end
   local wanted = ReadTracking()
   if wanted and wanted.active then
+    -- Count only the times tracking had gone off, not the player's own choices.
+    if not switching then
+      db.restored = db.restored + 1
+      restoredThisSession = restoredThisSession + 1
+    end
     if db.verbose then
-      Print((switching and L["%s turned on."] or L["%s turned back on."]):format(Label(CurrentKey())))
+      local line
+      if switching then
+        line = L["%s turned on."]:format(Label(CurrentKey()))
+      elseif db.restored == 1 then
+        line = L["%s back on (first time)."]:format(Label(CurrentKey()))
+      else
+        line = L["%s back on (%d times)."]:format(Label(CurrentKey()), db.restored)
+      end
+      Print(line)
     end
     pending, misses, switching = false, 0, false
     StopRetry()
@@ -472,6 +487,26 @@ local function InitDB()
   if charDB.tracker ~= nil and not IsValidKey(charDB.tracker) then charDB.tracker = nil end
   if charDB.alternateWith ~= nil and not IsValidKey(charDB.alternateWith) then charDB.alternateWith = nil end
   charDB.alternate = charDB.alternate == true
+  if type(db.restored) ~= "number" then db.restored = 0 end
+end
+
+-- How many times the addon turned tracking back on, for the tooltip, the panel and /at.
+local function RestoredText()
+  local total = db.restored
+  if total == 0 then return L["Hasn't needed to turn your tracking back on yet."] end
+  local text = total == 1 and L["Turned your tracking back on once"]
+    or L["Turned your tracking back on %d times"]:format(total)
+  if restoredThisSession > 0 and restoredThisSession < total then
+    text = text .. " " .. L["(%d this session)"]:format(restoredThisSession)
+  end
+  return text .. "."
+end
+
+-- The same count, short, for the end of the /at status line; nothing before the first time.
+local function ShortRestoredText()
+  local total = db.restored
+  if total == 0 then return "" end
+  return " " .. (total == 1 and L["Back on once."] or L["Back on %d times."]:format(total))
 end
 
 -- Options panel, in the game's Options > AddOns. It is a frame of our own (a canvas category),
@@ -653,6 +688,11 @@ local function RegisterOptions()
   local title = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
   title:SetPoint("TOPLEFT", LEFT, -12)
   title:SetText("Always Tracking")
+  local restored = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  restored:SetPoint("LEFT", title, "RIGHT", 16, 0)
+  restored:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
+  restored:SetJustifyH("LEFT")
+  OnRefresh(function() restored:SetText(RestoredText()) end)
   y = -40
 
   AddHeader("Tracking")
@@ -729,6 +769,7 @@ function AlwaysTracking_OnAddonCompartmentEnter(_, button)
   GameTooltip:SetText("Always Tracking")
   GameTooltip:AddLine(db.enabled and Label(CurrentKey()) or L["Disabled"], 1, 1, 1)
   GameTooltip:AddLine(status, 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(RestoredText(), 1, 0.82, 0, true)
   GameTooltip:AddLine(L["Click to open the options."], 0, 1, 0)
   GameTooltip:Show()
 end
@@ -811,7 +852,7 @@ end
 local function PrintStatus()
   Print(L["%s, tracking %s, check every %d min, %s."]:format(
     db.enabled and ("|cff00ff00" .. L["on"] .. "|r") or ("|cffff0000" .. L["off"] .. "|r"),
-    Label(CurrentKey()), db.interval, status))
+    Label(CurrentKey()), db.interval, status) .. ShortRestoredText())
   if inputMode then Print(L["Timed checks are refused, so it acts on your next movement key or click."]) end
   if db.override then Print(L["Override is on: it replaces another tracking that is on."]) end
   local alternateKey = AlternateKey()
