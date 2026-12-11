@@ -3,6 +3,10 @@
 ## Notes: Keeps your tracking on (herbs, minerals, hunter tracks and more, chosen per character): checks it every few minutes and turns it back on shortly after you are resurrected.
 ## Notes-frFR: Garde votre suivi actif (herbes, gisements, pistage des chasseurs et plus, choisi par personnage) : le vérifie régulièrement et le réactive peu après votre résurrection.
 ## Notes-deDE: Hält dein Aufspüren aktiv (Kräuter, Mineralien, Jägerfährten und mehr, pro Charakter gewählt): prüft es regelmäßig und aktiviert es kurz nach deiner Wiederbelebung wieder.
+## Notes-esES: Mantiene tu rastreo activo (hierbas, minerales, rastreos de cazador y más, elegido por personaje): lo comprueba cada pocos minutos y lo reactiva poco después de que resucites.
+## Notes-esMX: Mantiene tu rastreo activo (hierbas, minerales, rastreos de cazador y más, elegido por personaje): lo comprueba cada pocos minutos y lo reactiva poco después de que resucites.
+## Notes-ptBR: Mantém o seu rastreio ativo (ervas, minerais, rastreios de caçador e mais, escolhido por personagem): verifica-o de poucos em poucos minutos e reativa-o pouco depois de ressuscitar.
+## Notes-ruRU: Держит поиск включенным (травы, минералы, выслеживание охотника и другое, выбор для каждого персонажа): проверяет его каждые несколько минут и снова включает вскоре после воскрешения.
 ## Author: emmanuel-h
 ## Version: @project-version@
 ## Category: Professions

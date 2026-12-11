@@ -11,6 +11,9 @@ ns.LANGUAGES = {
   { code = "enUS", name = "English" },
   { code = "frFR", name = "Français" },
   { code = "deDE", name = "Deutsch" },
+  { code = "esES", name = "Español" },
+  { code = "ptBR", name = "Português" },
+  { code = "ruRU", name = "Русский" },
 }
 do
   local L = {}
@@ -299,6 +302,441 @@ do
   L["the tracking to keep on in a form, such as /at form cat humanoids"] = "das Aufspüren in einer Gestalt, etwa /at form katze humanoide"
 end
 
+do
+  local L = {}
+  LOCALES.esES = L
+  LOCALES.esMX = L
+  -- Words /at track and /at alternate understand, besides the game's own tracking names.
+  ALIASES.esES = {
+    hierba = "herbs", hierbas = "herbs", herboristeria = "herbs", ["herboristería"] = "herbs",
+    mineral = "minerals", minerales = "minerals", mena = "minerals", menas = "minerals",
+    mineria = "minerals", ["minería"] = "minerals",
+    tesoro = "treasure", tesoros = "treasure",
+    pez = "fish", peces = "fish", pesca = "fish",
+  }
+
+  L["Find Herbs"] = "Buscar hierbas"
+  L["Find Minerals"] = "Buscar minerales"
+  L["Find Treasure"] = "Buscar tesoros"
+  L["Find Fish"] = "Buscar peces"
+
+  L["starting"] = "iniciando"
+  L["spell %s"] = "hechizo %s"
+  L["%s (not known)"] = "%s (no aprendido)"
+  L["Blizzard blocks it until you /reload"] = "Blizzard lo bloquea hasta el próximo /reload"
+  L["in a battleground or arena"] = "en un campo de batalla o arena"
+  L["dead"] = "muerto"
+  L["%s can't be cast right now"] = "%s no se puede lanzar ahora"
+  L["it"] = "el rastreo"
+  L["just resurrected"] = "recién resucitado"
+  L["in combat"] = "en combate"
+  L["on a flight"] = "en un vuelo"
+  L["casting"] = "lanzando un hechizo"
+  L["on cooldown"] = "en tiempo de reutilización"
+  L["this character doesn't know %s yet"] = "este personaje aún no conoce %s"
+  L["%s is on"] = "%s está activo"
+  L["another tracking"] = "otro rastreo"
+  L["%s turned on."] = "%s activado."
+  L["%s back on (first time)."] = "%s reactivado (primera vez)."
+  L["%s back on (%d times)."] = "%s reactivado (%d veces)."
+  L["Back on once."] = "Reactivado una vez."
+  L["Back on %d times."] = "Reactivado %d veces."
+  L["Timed attempts don't take, so tracking now turns on with your next movement key or click."] = "Los intentos automáticos no funcionan, así que el rastreo se activará con tu próxima tecla de movimiento o clic."
+  L["error: %s"] = "error: %s"
+  L["disabled"] = "desactivado"
+  L["alternating with %s"] = "alternando con %s"
+  L["waiting: %s"] = "esperando: %s"
+  L["waiting for your next key press"] = "esperando tu próxima tecla"
+  L["turning on %s"] = "activando %s"
+  L["%s is on, alternating once mounted"] = "%s está activo, alternará al montar"
+  L["alternating paused: %s"] = "alternancia en pausa: %s"
+  L["alternating %s and %s"] = "alternando %s y %s"
+  L["Choose Ignore in Blizzard's warning."] = "Elige Ignorar en el aviso de Blizzard."
+  L["Blizzard blocked the timed check, so tracking now turns on with your next movement key or click."] = "Blizzard bloqueó la comprobación automática, así que el rastreo se activará con tu próxima tecla de movimiento o clic."
+  L["Blizzard blocks it on key presses too, so it stays off until you /reload."] = "Blizzard también lo bloquea con las teclas, así que seguirá desactivado hasta el próximo /reload."
+
+  L["Enabled"] = "Activado"
+  L["Keep the chosen tracking on."] = "Mantiene activo el rastreo elegido."
+  L["Tracking (This Character)"] = "Rastreo (este personaje)"
+  L["Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows."] = "Qué rastreo mantener activo. Cada personaje tiene su propia elección; hasta que elijas uno, usa el primer rastreo de recolección que conozca."
+  L["Unlearned"] = "No aprendido"
+  L["Also list the gathering tracking (herbs, minerals, treasure, fish) this character hasn't learned yet. A choice it hasn't learned turns on as soon as it learns it."] = "Muestra también los rastreos de recolección (hierbas, minerales, tesoros, peces) que este personaje aún no ha aprendido. Uno elegido antes de aprenderlo se activa en cuanto lo aprenda."
+  L["Alternate (This Character)"] = "Alternar (este personaje)"
+  L["Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown."] = "Cambia cada pocos segundos entre este rastreo y un segundo, para ver ambos en el minimapa, por ejemplo hierbas y minerales. Cada cambio es un hechizo y activa el tiempo de reutilización global."
+  L["Alternate With"] = "Alternar con"
+  L["The second tracking. Until you pick one, it is the next gathering tracking this character knows."] = "El segundo rastreo. Hasta que elijas uno, es el siguiente rastreo de recolección que conozca este personaje."
+  L["Switch Every"] = "Cambiar cada"
+  L["%d sec"] = "%d s"
+  L["Seconds between switches when alternating."] = "Segundos entre cambios al alternar."
+  L["Only While Mounted"] = "Solo en montura"
+  L["Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on."] = "Alterna solo en montura o en forma de viaje de druida. Si no, el rastreo principal sigue activo."
+  L["Check Every"] = "Comprobar cada"
+  L["%d min"] = "%d min"
+  L["How often to check that the tracking is still on."] = "Con qué frecuencia comprobar que el rastreo sigue activo."
+  L["Wait After Resurrection"] = "Espera tras resucitar"
+  L["Time to buff up after a resurrection before the tracking cast takes the global cooldown."] = "Tiempo para ponerte beneficios tras resucitar, antes de que el hechizo de rastreo active el tiempo de reutilización global."
+  L["Replace Other Tracking"] = "Reemplazar otro rastreo"
+  L["Also turn the chosen tracking on when you picked another one yourself."] = "Activa el rastreo elegido incluso si tú mismo elegiste otro."
+  L["Chat Message"] = "Mensaje en el chat"
+  L["Say so in chat when the tracking is turned back on."] = "Avisa en el chat cuando el rastreo se reactiva."
+
+  L["the options open after combat."] = "las opciones se abrirán después del combate."
+  L["Disabled"] = "Desactivado"
+  L["Click to open the options."] = "Haz clic para abrir las opciones."
+  L["no tracking matches '%s'."] = "ningún rastreo coincide con «%s»."
+  L["choose from: %s."] = "opciones: %s."
+  L["%s, tracking %s, check every %d min, %s."] = "%s, rastreo %s, comprobación cada %d min, %s."
+  L["on"] = "activo"
+  L["off"] = "inactivo"
+  L["Timed checks are refused, so it acts on your next movement key or click."] = "Las comprobaciones automáticas se rechazan, así que actúa con tu próxima tecla de movimiento o clic."
+  L["Override is on: it replaces another tracking that is on."] = "Reemplazar está activo: reemplaza otro rastreo activo."
+  L["Alternates with %s every %d sec, while mounted."] = "Alterna con %s cada %d s, en montura."
+  L["Alternates with %s every %d sec."] = "Alterna con %s cada %d s."
+  L["Alternating is on, but there is no second tracking: /at alternate <name> picks one."] = "La alternancia está activa, pero no hay segundo rastreo: /at alternate <nombre> elige uno."
+  L["commands:"] = "comandos:"
+  L["status"] = "estado"
+  L["open the options panel"] = "abrir las opciones"
+  L["turn the addon on or off"] = "activar o desactivar el addon"
+  L["this character's tracking, such as herbs, ore or beasts"] = "el rastreo de este personaje, por ejemplo hierbas, minerales o bestias"
+  L["go back to the first gathering tracking this character knows"] = "volver al primer rastreo de recolección que conozca este personaje"
+  L["toggle alternating with a second tracking, such as herbs and ore"] = "activar o desactivar la alternancia con un segundo rastreo, por ejemplo hierbas y minerales"
+  L["alternate with this tracking"] = "alternar con este rastreo"
+  L["how often to check (1-60)"] = "frecuencia de comprobación (1-60)"
+  L["wait after resurrection before tracking (0-120)"] = "espera tras resucitar antes del rastreo (0-120)"
+  L["check right away"] = "comprobar ahora"
+  L["also replace another tracking that is on"] = "reemplazar también otro rastreo activo"
+  L["toggle choosing gathering tracking this character hasn't learned yet"] = "ofrecer o no los rastreos de recolección que este personaje aún no ha aprendido"
+  L["toggle the chat message when tracking is turned back on"] = "activar o desactivar el mensaje al reactivar el rastreo"
+  L["this character hasn't learned it; %s lets you choose it anyway."] = "este personaje no lo ha aprendido; %s te permite elegirlo de todos modos."
+  L["the same, for the second tracking"] = "lo mismo, para el segundo rastreo"
+  L["alternating off."] = "alternancia desactivada."
+  L["the interval is a number of minutes from 1 to 60."] = "el intervalo es un número de minutos de 1 a 60."
+  L["after resurrection, tracking waits %d seconds."] = "tras resucitar, el rastreo espera %d segundos."
+  L["the resurrection delay is a number of seconds from 0 to 120."] = "la espera tras resucitar es un número de segundos de 0 a 120."
+  L["unlearned gathering tracking can be chosen."] = "se pueden elegir rastreos de recolección no aprendidos."
+  L["only learned tracking can be chosen."] = "solo se pueden elegir rastreos aprendidos."
+  L["chat message on."] = "mensaje activado."
+  L["chat message off."] = "mensaje desactivado."
+
+  L["Tracking"] = "Rastreo"
+  L["Alternating"] = "Alternancia"
+  L["Checks"] = "Comprobaciones"
+  L["Display"] = "Visualización"
+  L["Language"] = "Idioma"
+  L["Game Language"] = "Idioma del juego"
+  L["language: %s."] = "idioma: %s."
+  L["the addon's language"] = "el idioma del addon"
+  L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "El idioma de las opciones, los mensajes y la ayuda. Los nombres de otros hechizos de rastreo, como los de cazador, siempre vienen del juego."
+
+  L["Hasn't needed to turn your tracking back on yet."] = "Aún no ha tenido que reactivar tu rastreo."
+  L["Turned your tracking back on once"] = "Ha reactivado tu rastreo una vez"
+  L["Turned your tracking back on %d times"] = "Ha reactivado tu rastreo %d veces"
+  L["(%d this session)"] = "(%d en esta sesión)"
+
+  L["Druid Forms"] = "Formas de druida"
+  L["Form"] = "Forma"
+  L["The form to choose a tracking for. It starts on the form you are in."] = "La forma para la que elegir un rastreo. Empieza en la forma en la que estás."
+  L["Tracking in This Form"] = "Rastreo en esta forma"
+  L["The tracking to keep on in this form, such as Track Humanoids in Cat Form. Main Tracking keeps this character's tracking from the Tracking section."] = "El rastreo que se mantiene activo en esta forma, por ejemplo rastrear humanoides en forma felina. Rastreo principal mantiene el rastreo de este personaje de la sección Rastreo."
+  L["Main Tracking"] = "Rastreo principal"
+  L["No forms yet"] = "Aún no hay formas"
+  L["%s: %s"] = "%s: %s"
+  L["form tracking: %s."] = "rastreo por forma: %s."
+  L["no form has its own tracking."] = "ninguna forma tiene su propio rastreo."
+  L["no form matches '%s'."] = "ninguna forma coincide con «%s»."
+  L["the tracking to keep on in a form, such as /at form cat humanoids"] = "el rastreo de una forma, por ejemplo /at form felina humanoides"
+end
+
+do
+  local L = {}
+  -- European Portuguese. Portuguese game clients report ptBR, so the text is stored under both.
+  LOCALES.ptBR = L
+  LOCALES.ptPT = L
+  -- Words /at track and /at alternate understand, besides the game's own tracking names.
+  ALIASES.ptBR = {
+    erva = "herbs", ervas = "herbs", herborismo = "herbs",
+    ["minério"] = "minerals", minerio = "minerals", ["minérios"] = "minerals", minerios = "minerals",
+    minerais = "minerals", ["mineração"] = "minerals", mineracao = "minerals",
+    tesouro = "treasure", tesouros = "treasure",
+    peixe = "fish", peixes = "fish",
+  }
+
+  L["Find Herbs"] = "Encontrar Ervas"
+  L["Find Minerals"] = "Encontrar Minerais"
+  L["Find Treasure"] = "Encontrar Tesouro"
+  L["Find Fish"] = "Encontrar Peixes"
+
+  L["starting"] = "a iniciar"
+  L["spell %s"] = "feitiço %s"
+  L["%s (not known)"] = "%s (não aprendido)"
+  L["Blizzard blocks it until you /reload"] = "a Blizzard bloqueia-o até ao próximo /reload"
+  L["in a battleground or arena"] = "num campo de batalha ou arena"
+  L["dead"] = "morto"
+  L["%s can't be cast right now"] = "%s não pode ser lançado agora"
+  L["it"] = "o rastreio"
+  L["just resurrected"] = "acabou de ressuscitar"
+  L["in combat"] = "em combate"
+  L["on a flight"] = "num voo"
+  L["casting"] = "a lançar um feitiço"
+  L["on cooldown"] = "em tempo de recarga"
+  L["this character doesn't know %s yet"] = "esta personagem ainda não conhece %s"
+  L["%s is on"] = "%s está ativo"
+  L["another tracking"] = "outro rastreio"
+  L["%s turned on."] = "%s ativado."
+  L["%s back on (first time)."] = "%s reativado (primeira vez)."
+  L["%s back on (%d times)."] = "%s reativado (%d vezes)."
+  L["Back on once."] = "Reativado uma vez."
+  L["Back on %d times."] = "Reativado %d vezes."
+  L["Timed attempts don't take, so tracking now turns on with your next movement key or click."] = "As tentativas automáticas não funcionam, por isso o rastreio passa a ser ativado na próxima tecla de movimento ou clique."
+  L["error: %s"] = "erro: %s"
+  L["disabled"] = "desativado"
+  L["alternating with %s"] = "a alternar com %s"
+  L["waiting: %s"] = "à espera: %s"
+  L["waiting for your next key press"] = "à espera da próxima tecla"
+  L["turning on %s"] = "a ativar %s"
+  L["%s is on, alternating once mounted"] = "%s está ativo, alterna quando montar"
+  L["alternating paused: %s"] = "alternância em pausa: %s"
+  L["alternating %s and %s"] = "a alternar %s e %s"
+  L["Choose Ignore in Blizzard's warning."] = "Escolha Ignorar no aviso da Blizzard."
+  L["Blizzard blocked the timed check, so tracking now turns on with your next movement key or click."] = "A Blizzard bloqueou a verificação automática, por isso o rastreio passa a ser ativado na próxima tecla de movimento ou clique."
+  L["Blizzard blocks it on key presses too, so it stays off until you /reload."] = "A Blizzard também o bloqueia nas teclas, por isso fica desativado até ao próximo /reload."
+
+  L["Enabled"] = "Ativado"
+  L["Keep the chosen tracking on."] = "Mantém ativo o rastreio escolhido."
+  L["Tracking (This Character)"] = "Rastreio (esta personagem)"
+  L["Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows."] = "O rastreio a manter ativo. Cada personagem tem a sua própria escolha; enquanto não escolher um, usa o primeiro rastreio de recolha que conhece."
+  L["Unlearned"] = "Não aprendido"
+  L["Also list the gathering tracking (herbs, minerals, treasure, fish) this character hasn't learned yet. A choice it hasn't learned turns on as soon as it learns it."] = "Mostra também os rastreios de recolha (ervas, minerais, tesouros, peixes) que esta personagem ainda não aprendeu. Um rastreio escolhido antes de ser aprendido é ativado assim que for aprendido."
+  L["Alternate (This Character)"] = "Alternar (esta personagem)"
+  L["Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown."] = "Alterna de poucos em poucos segundos entre este rastreio e um segundo, para que ambos apareçam no minimapa, por exemplo ervas e minério. Cada troca é um feitiço e ativa o tempo de recarga global."
+  L["Alternate With"] = "Alternar com"
+  L["The second tracking. Until you pick one, it is the next gathering tracking this character knows."] = "O segundo rastreio. Enquanto não escolher um, é o rastreio de recolha seguinte que esta personagem conhece."
+  L["Switch Every"] = "Trocar a cada"
+  L["%d sec"] = "%d s"
+  L["Seconds between switches when alternating."] = "Segundos entre trocas ao alternar."
+  L["Only While Mounted"] = "Só quando montado"
+  L["Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on."] = "Alterna só quando montado ou na forma de viagem de druida. Caso contrário, o rastreio principal mantém-se ativo."
+  L["Check Every"] = "Verificar a cada"
+  L["%d min"] = "%d min"
+  L["How often to check that the tracking is still on."] = "Com que frequência verificar se o rastreio continua ativo."
+  L["Wait After Resurrection"] = "Espera após ressurreição"
+  L["Time to buff up after a resurrection before the tracking cast takes the global cooldown."] = "Tempo para aplicar reforços após uma ressurreição, antes que o feitiço de rastreio ative o tempo de recarga global."
+  L["Replace Other Tracking"] = "Substituir outro rastreio"
+  L["Also turn the chosen tracking on when you picked another one yourself."] = "Ativa o rastreio escolhido mesmo quando escolheu outro manualmente."
+  L["Chat Message"] = "Mensagem no chat"
+  L["Say so in chat when the tracking is turned back on."] = "Avisa no chat quando o rastreio é reativado."
+
+  L["the options open after combat."] = "as opções abrem depois do combate."
+  L["Disabled"] = "Desativado"
+  L["Click to open the options."] = "Clique para abrir as opções."
+  L["no tracking matches '%s'."] = "nenhum rastreio corresponde a «%s»."
+  L["choose from: %s."] = "opções: %s."
+  L["%s, tracking %s, check every %d min, %s."] = "%s, rastreio %s, verificação a cada %d min, %s."
+  L["on"] = "ativo"
+  L["off"] = "inativo"
+  L["Timed checks are refused, so it acts on your next movement key or click."] = "As verificações automáticas são recusadas, por isso o addon age na próxima tecla de movimento ou clique."
+  L["Override is on: it replaces another tracking that is on."] = "Substituir está ativo: substitui outro rastreio ativo."
+  L["Alternates with %s every %d sec, while mounted."] = "Alterna com %s a cada %d s, quando montado."
+  L["Alternates with %s every %d sec."] = "Alterna com %s a cada %d s."
+  L["Alternating is on, but there is no second tracking: /at alternate <name> picks one."] = "A alternância está ativa, mas não há segundo rastreio: /at alternate <nome> escolhe um."
+  L["commands:"] = "comandos:"
+  L["status"] = "estado"
+  L["open the options panel"] = "abrir as opções"
+  L["turn the addon on or off"] = "ativar ou desativar o addon"
+  L["this character's tracking, such as herbs, ore or beasts"] = "o rastreio desta personagem, por exemplo ervas, minério ou feras"
+  L["go back to the first gathering tracking this character knows"] = "voltar ao primeiro rastreio de recolha que esta personagem conhece"
+  L["toggle alternating with a second tracking, such as herbs and ore"] = "ativar ou desativar a alternância com um segundo rastreio, por exemplo ervas e minério"
+  L["alternate with this tracking"] = "alternar com este rastreio"
+  L["how often to check (1-60)"] = "frequência de verificação (1-60)"
+  L["wait after resurrection before tracking (0-120)"] = "espera após ressurreição antes do rastreio (0-120)"
+  L["check right away"] = "verificar agora"
+  L["also replace another tracking that is on"] = "substituir também outro rastreio ativo"
+  L["toggle choosing gathering tracking this character hasn't learned yet"] = "mostrar ou não os rastreios de recolha que esta personagem ainda não aprendeu"
+  L["toggle the chat message when tracking is turned back on"] = "ativar ou desativar a mensagem quando o rastreio é reativado"
+  L["this character hasn't learned it; %s lets you choose it anyway."] = "esta personagem não o aprendeu; %s permite escolhê-lo mesmo assim."
+  L["the same, for the second tracking"] = "o mesmo, para o segundo rastreio"
+  L["alternating off."] = "alternância desativada."
+  L["the interval is a number of minutes from 1 to 60."] = "o intervalo é um número de minutos de 1 a 60."
+  L["after resurrection, tracking waits %d seconds."] = "após uma ressurreição, o rastreio espera %d segundos."
+  L["the resurrection delay is a number of seconds from 0 to 120."] = "a espera após ressurreição é um número de segundos de 0 a 120."
+  L["unlearned gathering tracking can be chosen."] = "os rastreios de recolha não aprendidos podem ser escolhidos."
+  L["only learned tracking can be chosen."] = "só os rastreios aprendidos podem ser escolhidos."
+  L["chat message on."] = "mensagem ativada."
+  L["chat message off."] = "mensagem desativada."
+
+  L["Tracking"] = "Rastreio"
+  L["Alternating"] = "Alternância"
+  L["Checks"] = "Verificações"
+  L["Display"] = "Apresentação"
+  L["Language"] = "Idioma"
+  L["Game Language"] = "Idioma do jogo"
+  L["language: %s."] = "idioma: %s."
+  L["the addon's language"] = "o idioma do addon"
+  L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "O idioma das opções, mensagens e ajuda. Os nomes de outros feitiços de rastreio, como os de caçador, vêm sempre do jogo."
+
+  L["Hasn't needed to turn your tracking back on yet."] = "Ainda não precisou de reativar o seu rastreio."
+  L["Turned your tracking back on once"] = "Reativou o seu rastreio uma vez"
+  L["Turned your tracking back on %d times"] = "Reativou o seu rastreio %d vezes"
+  L["(%d this session)"] = "(%d nesta sessão)"
+
+  L["Druid Forms"] = "Formas de druida"
+  L["Form"] = "Forma"
+  L["The form to choose a tracking for. It starts on the form you are in."] = "A forma para a qual escolher um rastreio. Começa na forma em que está."
+  L["Tracking in This Form"] = "Rastreio nesta forma"
+  L["The tracking to keep on in this form, such as Track Humanoids in Cat Form. Main Tracking keeps this character's tracking from the Tracking section."] = "O rastreio que se mantém ativo nesta forma, por exemplo rastrear humanoides na Forma de Felino. Rastreio principal mantém o rastreio desta personagem da secção Rastreio."
+  L["Main Tracking"] = "Rastreio principal"
+  L["No forms yet"] = "Ainda sem formas"
+  L["%s: %s"] = "%s: %s"
+  L["form tracking: %s."] = "rastreio por forma: %s."
+  L["no form has its own tracking."] = "nenhuma forma tem rastreio próprio."
+  L["no form matches '%s'."] = "nenhuma forma corresponde a «%s»."
+  L["the tracking to keep on in a form, such as /at form cat humanoids"] = "o rastreio de uma forma, por exemplo /at form felino humanoides"
+end
+
+do
+  local L = {}
+  LOCALES.ruRU = L
+  -- Words /at track and /at alternate understand, besides the game's own tracking names. Lua
+  -- only lowercases Latin letters, so these are typed in lowercase.
+  ALIASES.ruRU = {
+    ["трава"] = "herbs", ["травы"] = "herbs", ["травничество"] = "herbs",
+    ["руда"] = "minerals", ["минералы"] = "minerals",
+    ["сокровище"] = "treasure", ["сокровища"] = "treasure",
+    ["рыба"] = "fish", ["рыбалка"] = "fish",
+  }
+
+  L["Find Herbs"] = "Поиск трав"
+  L["Find Minerals"] = "Поиск минералов"
+  L["Find Treasure"] = "Поиск сокровищ"
+  L["Find Fish"] = "Поиск рыбы"
+
+  L["starting"] = "запуск"
+  L["spell %s"] = "заклинание %s"
+  L["%s (not known)"] = "%s (не изучено)"
+  L["Blizzard blocks it until you /reload"] = "Blizzard блокирует это до следующего /reload"
+  L["in a battleground or arena"] = "на поле боя или арене"
+  L["dead"] = "персонаж мертв"
+  L["%s can't be cast right now"] = "%s сейчас нельзя применить"
+  L["it"] = "поиск"
+  L["just resurrected"] = "сразу после воскрешения"
+  L["in combat"] = "в бою"
+  L["on a flight"] = "в полете"
+  L["casting"] = "идет применение заклинания"
+  L["on cooldown"] = "восстанавливается"
+  L["this character doesn't know %s yet"] = "этот персонаж еще не знает %s"
+  L["%s is on"] = "включено: %s"
+  L["another tracking"] = "другой поиск"
+  L["%s turned on."] = "Включено: %s."
+  L["%s back on (first time)."] = "Снова включено: %s (впервые)."
+  L["%s back on (%d times)."] = "Снова включено: %s (всего: %d)."
+  L["Back on once."] = "Повторных включений: 1."
+  L["Back on %d times."] = "Повторных включений: %d."
+  L["Timed attempts don't take, so tracking now turns on with your next movement key or click."] = "Автоматические попытки не срабатывают, поэтому поиск теперь включается при следующем нажатии клавиши движения или щелчке."
+  L["error: %s"] = "ошибка: %s"
+  L["disabled"] = "отключено"
+  L["alternating with %s"] = "чередуется с %s"
+  L["waiting: %s"] = "ожидание: %s"
+  L["waiting for your next key press"] = "ожидание следующего нажатия клавиши"
+  L["turning on %s"] = "включение: %s"
+  L["%s is on, alternating once mounted"] = "включено: %s, чередование начнется верхом"
+  L["alternating paused: %s"] = "чередование приостановлено: %s"
+  L["alternating %s and %s"] = "чередование: %s и %s"
+  L["Choose Ignore in Blizzard's warning."] = "Выберите «Игнорировать» в предупреждении Blizzard."
+  L["Blizzard blocked the timed check, so tracking now turns on with your next movement key or click."] = "Blizzard заблокировала автоматическую проверку, поэтому поиск теперь включается при следующем нажатии клавиши движения или щелчке."
+  L["Blizzard blocks it on key presses too, so it stays off until you /reload."] = "Blizzard блокирует это и при нажатии клавиш, поэтому поиск останется выключенным до следующего /reload."
+
+  L["Enabled"] = "Включено"
+  L["Keep the chosen tracking on."] = "Держит выбранный поиск включенным."
+  L["Tracking (This Character)"] = "Поиск (этот персонаж)"
+  L["Which tracking to keep on. Each character keeps its own choice; until you pick one, it keeps the first gathering tracking it knows."] = "Какой поиск держать включенным. У каждого персонажа свой выбор; пока вы его не сделаете, используется первый известный персонажу поиск ресурсов."
+  L["Unlearned"] = "Не изучено"
+  L["Also list the gathering tracking (herbs, minerals, treasure, fish) this character hasn't learned yet. A choice it hasn't learned turns on as soon as it learns it."] = "Показывать также поиск ресурсов (травы, минералы, сокровища, рыба), который этот персонаж еще не изучил. Выбранный заранее поиск включится, как только персонаж его изучит."
+  L["Alternate (This Character)"] = "Чередовать (этот персонаж)"
+  L["Switch between this tracking and a second one every few seconds, so both show on the minimap, such as herbs and ore. Each switch is a spell cast and takes the global cooldown."] = "Каждые несколько секунд переключается между этим поиском и вторым, чтобы на миникарте было видно оба, например травы и руду. Каждое переключение — это заклинание, вызывающее общее время восстановления."
+  L["Alternate With"] = "Чередовать с"
+  L["The second tracking. Until you pick one, it is the next gathering tracking this character knows."] = "Второй поиск. Пока вы его не выберете, это следующий известный персонажу поиск ресурсов."
+  L["Switch Every"] = "Переключать каждые"
+  L["%d sec"] = "%d с"
+  L["Seconds between switches when alternating."] = "Секунды между переключениями при чередовании."
+  L["Only While Mounted"] = "Только верхом"
+  L["Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on."] = "Чередовать только верхом или в походном облике друида. Иначе остается включенным основной поиск."
+  L["Check Every"] = "Проверять каждые"
+  L["%d min"] = "%d мин"
+  L["How often to check that the tracking is still on."] = "Как часто проверять, что поиск еще включен."
+  L["Wait After Resurrection"] = "Ожидание после воскрешения"
+  L["Time to buff up after a resurrection before the tracking cast takes the global cooldown."] = "Время, чтобы наложить усиления после воскрешения, прежде чем заклинание поиска вызовет общее время восстановления."
+  L["Replace Other Tracking"] = "Заменять другой поиск"
+  L["Also turn the chosen tracking on when you picked another one yourself."] = "Включать выбранный поиск, даже если вы сами включили другой."
+  L["Chat Message"] = "Сообщение в чате"
+  L["Say so in chat when the tracking is turned back on."] = "Сообщать в чате, когда поиск снова включается."
+
+  L["the options open after combat."] = "настройки откроются после боя."
+  L["Disabled"] = "Отключено"
+  L["Click to open the options."] = "Щелкните, чтобы открыть настройки."
+  L["no tracking matches '%s'."] = "нет поиска, подходящего под «%s»."
+  L["choose from: %s."] = "варианты: %s."
+  L["%s, tracking %s, check every %d min, %s."] = "%s, поиск: %s, проверка каждые %d мин, %s."
+  L["on"] = "вкл."
+  L["off"] = "выкл."
+  L["Timed checks are refused, so it acts on your next movement key or click."] = "Автоматические проверки отклоняются, поэтому аддон срабатывает при следующем нажатии клавиши движения или щелчке."
+  L["Override is on: it replaces another tracking that is on."] = "Замена включена: другой включенный поиск будет заменен."
+  L["Alternates with %s every %d sec, while mounted."] = "Чередуется с %s каждые %d с, верхом."
+  L["Alternates with %s every %d sec."] = "Чередуется с %s каждые %d с."
+  L["Alternating is on, but there is no second tracking: /at alternate <name> picks one."] = "Чередование включено, но второго поиска нет: /at alternate <название> выбирает его."
+  L["commands:"] = "команды:"
+  L["status"] = "состояние"
+  L["open the options panel"] = "открыть настройки"
+  L["turn the addon on or off"] = "включить или выключить аддон"
+  L["this character's tracking, such as herbs, ore or beasts"] = "поиск этого персонажа, например травы, руда или звери"
+  L["go back to the first gathering tracking this character knows"] = "вернуться к первому известному персонажу поиску ресурсов"
+  L["toggle alternating with a second tracking, such as herbs and ore"] = "включить или выключить чередование со вторым поиском, например травы и руда"
+  L["alternate with this tracking"] = "чередовать с этим поиском"
+  L["how often to check (1-60)"] = "как часто проверять (1-60)"
+  L["wait after resurrection before tracking (0-120)"] = "ожидание после воскрешения перед поиском (0-120)"
+  L["check right away"] = "проверить сейчас"
+  L["also replace another tracking that is on"] = "также заменять другой включенный поиск"
+  L["toggle choosing gathering tracking this character hasn't learned yet"] = "предлагать или нет поиск ресурсов, который персонаж еще не изучил"
+  L["toggle the chat message when tracking is turned back on"] = "включить или выключить сообщение о повторном включении поиска"
+  L["this character hasn't learned it; %s lets you choose it anyway."] = "этот персонаж его не изучил; %s позволяет все равно его выбрать."
+  L["the same, for the second tracking"] = "то же для второго поиска"
+  L["alternating off."] = "чередование выключено."
+  L["the interval is a number of minutes from 1 to 60."] = "интервал — это число минут от 1 до 60."
+  L["after resurrection, tracking waits %d seconds."] = "после воскрешения поиск ждет %d с."
+  L["the resurrection delay is a number of seconds from 0 to 120."] = "ожидание после воскрешения — это число секунд от 0 до 120."
+  L["unlearned gathering tracking can be chosen."] = "можно выбирать неизученный поиск ресурсов."
+  L["only learned tracking can be chosen."] = "можно выбирать только изученный поиск."
+  L["chat message on."] = "сообщение включено."
+  L["chat message off."] = "сообщение выключено."
+
+  L["Tracking"] = "Поиск"
+  L["Alternating"] = "Чередование"
+  L["Checks"] = "Проверки"
+  L["Display"] = "Отображение"
+  L["Language"] = "Язык"
+  L["Game Language"] = "Язык игры"
+  L["language: %s."] = "язык: %s."
+  L["the addon's language"] = "язык аддона"
+  L["The language of the options, messages and help. Names of other tracking spells, such as hunter tracks, always come from the game."] = "Язык настроек, сообщений и справки. Названия других заклинаний поиска, например охотничьих, всегда берутся из игры."
+
+  L["Hasn't needed to turn your tracking back on yet."] = "Пока ни разу не пришлось снова включать поиск."
+  L["Turned your tracking back on once"] = "Повторных включений поиска: 1"
+  L["Turned your tracking back on %d times"] = "Повторных включений поиска: %d"
+  L["(%d this session)"] = "(%d за этот сеанс)"
+
+  L["Druid Forms"] = "Облики друида"
+  L["Form"] = "Облик"
+  L["The form to choose a tracking for. It starts on the form you are in."] = "Облик, для которого выбирается поиск. Сначала показан облик, в котором вы сейчас."
+  L["Tracking in This Form"] = "Поиск в этом облике"
+  L["The tracking to keep on in this form, such as Track Humanoids in Cat Form. Main Tracking keeps this character's tracking from the Tracking section."] = "Поиск, который остается включенным в этом облике, например выслеживание гуманоидов в облике кошки. «Основной поиск» оставляет поиск этого персонажа из раздела «Поиск»."
+  L["Main Tracking"] = "Основной поиск"
+  L["No forms yet"] = "Обликов пока нет"
+  L["%s: %s"] = "%s: %s"
+  L["form tracking: %s."] = "поиск по обликам: %s."
+  L["no form has its own tracking."] = "ни у одного облика нет своего поиска."
+  L["no form matches '%s'."] = "нет облика, подходящего под «%s»."
+  L["the tracking to keep on in a form, such as /at form cat humanoids"] = "поиск в облике, например /at form кошки гуманоид"
+end
+
 -- The language in use: a code from LANGUAGES, or "auto" for the game's language.
 local current = GetLocale()
 
@@ -308,8 +746,12 @@ end
 
 -- True when the addon shows another language than the game's, so the game's spell names don't
 -- match it.
+-- Clients that share a language's text: British English, Mexican Spanish, Portuguese.
+local SAME_TEXT = { enGB = "enUS", esMX = "esES", ptPT = "ptBR" }
+
 function ns.LanguageDiffers()
-  return current ~= GetLocale() and not (current == "enUS" and GetLocale() == "enGB")
+  local game = GetLocale()
+  return (SAME_TEXT[current] or current) ~= (SAME_TEXT[game] or game)
 end
 
 -- L["English text"] gives the text in the language in use, looked up each time, so a language

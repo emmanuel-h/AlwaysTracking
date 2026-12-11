@@ -1088,12 +1088,15 @@ local function PrintHelp()
   Print("  /at override - " .. L["also replace another tracking that is on"])
   Print("  /at unlearned - " .. L["toggle choosing gathering tracking this character hasn't learned yet"])
   Print("  /at unlearned alternate - " .. L["the same, for the second tracking"])
-  Print("  /at language auto | en | fr | de - " .. L["the addon's language"])
+  Print("  /at language auto | en | fr | de | es | pt | ru - " .. L["the addon's language"])
   Print("  /at quiet - " .. L["toggle the chat message when tracking is turned back on"])
 end
 
 -- /at language accepts a short code or the locale code.
-local LANGUAGE_WORDS = { en = "enUS", fr = "frFR", de = "deDE", enus = "enUS", frfr = "frFR", dede = "deDE" }
+local LANGUAGE_WORDS = {
+  en = "enUS", fr = "frFR", de = "deDE", es = "esES", pt = "ptBR", ru = "ruRU",
+  enus = "enUS", frfr = "frFR", dede = "deDE", eses = "esES", esmx = "esES", ptpt = "ptBR", ptbr = "ptBR", ruru = "ruRU",
+}
 
 SLASH_ALWAYSTRACKING1 = "/alwaystracking"
 SLASH_ALWAYSTRACKING2 = "/at"
@@ -1168,7 +1171,7 @@ SlashCmdList.ALWAYSTRACKING = function(input)
       SetLanguage(code)
       Print(L["language: %s."]:format(code == "auto" and L["Game Language"] or LanguageName(code)))
     else
-      Print(L["choose from: %s."]:format("auto, en, fr, de"))
+      Print(L["choose from: %s."]:format("auto, en, fr, de, es, pt, ru"))
     end
   elseif cmd == "quiet" then
     db.verbose = not db.verbose
