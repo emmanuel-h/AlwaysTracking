@@ -32,6 +32,7 @@ local DEFAULTS = {
   alternateMounted = true,  -- alternate only while mounted or in a travel form
   language = "auto",        -- "auto" follows the game's language, else a code from ns.LANGUAGES
   restored = 0,             -- times the addon turned tracking back on, all characters together
+  showCount = true,         -- show that count; it keeps counting while hidden
 }
 
 -- Druid travel forms count as mounted for alternating: Travel Form, Swift Flight Form, Flight Form.
@@ -362,6 +363,8 @@ local function Verify()
       local line
       if switching then
         line = L["%s turned on."]:format(Label(CurrentKey()))
+      elseif not db.showCount then
+        line = L["%s back on."]:format(Label(CurrentKey()))
       elseif db.restored == 1 then
         line = L["%s back on (first time)."]:format(Label(CurrentKey()))
       else
@@ -564,7 +567,7 @@ end
 -- The same count, short, for the end of the /at status line; nothing before the first time.
 local function ShortRestoredText()
   local total = db.restored
-  if total == 0 then return "" end
+  if total == 0 or not db.showCount then return "" end
   return " " .. (total == 1 and L["Back on once."] or L["Back on %d times."]:format(total))
 end
 
@@ -848,7 +851,7 @@ local function RegisterOptions()
   restored:SetPoint("LEFT", title, "RIGHT", 16, 0)
   restored:SetPoint("RIGHT", content, "RIGHT", -LEFT, 0)
   restored:SetJustifyH("LEFT")
-  OnRefresh(function() restored:SetText(RestoredText()) end)
+  OnRefresh(function() restored:SetText(db.showCount and RestoredText() or "") end)
   y = -38
 
   AddHeader("Tracking")
@@ -893,6 +896,10 @@ local function RegisterOptions()
   AddCheckbox("Chat Message", "Say so in chat when the tracking is turned back on.",
     function() return db.verbose end,
     function(value) db.verbose = value end)
+  AddCheckbox("Show Count",
+    "Show how many times the addon turned your tracking back on: in the chat message, the tooltip, the top of the options and /at.",
+    function() return db.showCount end,
+    function(value) db.showCount = value end)
 
   content:SetHeight(-y + 12)
   panel:SetScript("OnShow", RefreshPanel)
@@ -929,7 +936,7 @@ function AlwaysTracking_OnAddonCompartmentEnter(_, button)
   GameTooltip:SetText("Always Tracking")
   GameTooltip:AddLine(db.enabled and Label(CurrentKey()) or L["Disabled"], 1, 1, 1)
   GameTooltip:AddLine(status, 0.8, 0.8, 0.8, true)
-  GameTooltip:AddLine(RestoredText(), 1, 0.82, 0, true)
+  if db.showCount then GameTooltip:AddLine(RestoredText(), 1, 0.82, 0, true) end
   GameTooltip:AddLine(L["Click to open the options."], 0, 1, 0)
   GameTooltip:Show()
 end
@@ -1090,6 +1097,7 @@ local function PrintHelp()
   Print("  /at unlearned alternate - " .. L["the same, for the second tracking"])
   Print("  /at language auto | en | fr | de | es | pt | ru - " .. L["the addon's language"])
   Print("  /at quiet - " .. L["toggle the chat message when tracking is turned back on"])
+  Print("  /at count - " .. L["toggle showing how many times tracking was turned back on"])
 end
 
 -- /at language accepts a short code or the locale code.
@@ -1176,6 +1184,10 @@ SlashCmdList.ALWAYSTRACKING = function(input)
   elseif cmd == "quiet" then
     db.verbose = not db.verbose
     Print(db.verbose and L["chat message on."] or L["chat message off."])
+  elseif cmd == "count" then
+    db.showCount = not db.showCount
+    RefreshPanel()
+    Print(db.showCount and L["count shown."] or L["count hidden."])
   else
     PrintHelp()
   end

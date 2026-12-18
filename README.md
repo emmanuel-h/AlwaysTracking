@@ -21,8 +21,8 @@ hunter tracks, or any other tracking spell your character knows.
 - Leaves another tracking you picked yourself alone (unless override is on). Choosing a tracking in
   the options or with `/at track` switches to it right away.
 - Counts how many times it turned your tracking back on, for all your characters together and for
-  this session. The count shows in the addon compartment tooltip, at the top of the options and
-  with `/at`.
+  this session. The count shows in the chat message, the addon compartment tooltip, at the top of
+  the options and with `/at`, unless you turn **Show Count** off.
 
 ## Options
 
@@ -38,7 +38,7 @@ druids:
   box), seconds between switches, and whether to alternate only while mounted.
 - **Druid Forms** (druids only): pick a form, then the tracking to keep on in it, or **Main
   Tracking** to keep the one from the Tracking section.
-- **Display**: the addon's language and the chat message.
+- **Display**: the addon's language, the chat message, and whether to show the count.
 
 ## Commands
 
@@ -61,6 +61,7 @@ druids:
 | `/at unlearned alternate` | The same, for the second tracking when alternating |
 | `/at language auto\|en\|fr\|de\|es\|pt\|ru` | The addon's language; `auto` follows the game |
 | `/at quiet` | Toggle the chat message when tracking is turned back on |
+| `/at count` | Toggle showing how many times tracking was turned back on |
 
 `/alwaystracking` works too.
 
