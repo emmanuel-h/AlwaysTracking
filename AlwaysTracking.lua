@@ -32,7 +32,7 @@ local DEFAULTS = {
   alternateMounted = true,  -- alternate only while mounted or in a travel form
   language = "auto",        -- "auto" follows the game's language, else a code from ns.LANGUAGES
   restored = 0,             -- times the addon turned tracking back on, all characters together
-  showCount = true,         -- show that count; it keeps counting while hidden
+  showCount = false,        -- show that count; it keeps counting while hidden
 }
 
 -- Druid travel forms count as mounted for alternating: Travel Form, Swift Flight Form, Flight Form.
