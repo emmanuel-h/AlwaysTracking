@@ -631,7 +631,26 @@ local function AddRow(nameKey, tooltipKey)
   AddTooltip(row, nameKey, tooltipKey)
   OnRefresh(function() label:SetText(L[nameKey]) end)
   y = y - ROW
+  row.label = label
   return row
+end
+
+-- Greys out rows while isEnabled() is false: their controls stop responding and their texts turn
+-- grey. The tooltips still show. Call it after adding the controls, so it refreshes after them.
+local function EnableWhen(isEnabled, texts, controls)
+  local colors = {}
+  for i, text in ipairs(texts) do colors[i] = { text:GetTextColor() } end
+  OnRefresh(function()
+    local enabled = isEnabled() == true
+    for i, text in ipairs(texts) do
+      if enabled then
+        text:SetTextColor(unpack(colors[i]))
+      else
+        text:SetTextColor(0.5, 0.5, 0.5)
+      end
+    end
+    for _, control in ipairs(controls) do control:SetEnabled(enabled) end
+  end)
 end
 
 local function AddCheckbox(nameKey, tooltipKey, get, set)
@@ -639,12 +658,14 @@ local function AddCheckbox(nameKey, tooltipKey, get, set)
   local box = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
   box:SetSize(26, 26)
   box:SetPoint("LEFT", row, "LEFT", CONTROL_X - LEFT, 0)
+  box:SetMotionScriptsWhileDisabled(true)  -- keep the tooltip when greyed out
   box:SetScript("OnClick", function(self)
     set(self:GetChecked() and true or false)
     RefreshPanel()
   end)
   AddTooltip(box, nameKey, tooltipKey)
   OnRefresh(function() box:SetChecked(get() == true) end)
+  return row, box
 end
 
 -- options() returns the choices as { value = ..., text = ... }, built each time the list opens.
@@ -673,6 +694,7 @@ local function AddUnlearnedBox(row, dropdown, key)
   local box = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
   box:SetSize(24, 24)
   box:SetPoint("LEFT", dropdown, "RIGHT", 10, 0)
+  box:SetMotionScriptsWhileDisabled(true)  -- keep the tooltip when greyed out
   local label = box.Text or box.text or box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   label:ClearAllPoints()
   label:SetPoint("LEFT", box, "RIGHT", 2, 0)
@@ -686,6 +708,7 @@ local function AddUnlearnedBox(row, dropdown, key)
     label:SetText(L["Unlearned"])
     box:SetChecked(db[key] == true)
   end)
+  return box, label
 end
 
 -- unitKey is a format such as "%d min". Whole steps of 1.
@@ -711,6 +734,7 @@ local function AddSlider(nameKey, tooltipKey, minimum, maximum, unitKey, key, on
     slider:Init(db[key], minimum, maximum, maximum - minimum, formatters)
     updating = false
   end)
+  return row, slider
 end
 
 local function SetLanguage(code)
@@ -880,11 +904,14 @@ local function RegisterOptions()
     "The second tracking. Until you pick one, it is the next gathering tracking this character knows.",
     ChoiceOptions(AlternateChoice, "alternateUnlearned"), AlternateChoice,
     function(value) charDB.alternateWith = value; ChangeAlternate() end)
-  AddUnlearnedBox(row, dropdown, "alternateUnlearned")
-  AddSlider("Switch Every", "Seconds between switches when alternating.", 2, 30, "%d sec", "alternateEvery", StartAlternating)
-  AddCheckbox("Only While Mounted", "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.",
+  local unlearnedBox, unlearnedLabel = AddUnlearnedBox(row, dropdown, "alternateUnlearned")
+  local everyRow, everySlider = AddSlider("Switch Every", "Seconds between switches when alternating.", 2, 30, "%d sec", "alternateEvery", StartAlternating)
+  local mountedRow, mountedBox = AddCheckbox("Only While Mounted", "Alternate only while mounted or in a druid travel form. Otherwise the main tracking stays on.",
     function() return db.alternateMounted end,
     function(value) db.alternateMounted = value end)
+  EnableWhen(function() return charDB.alternate end,
+    { row.label, unlearnedLabel, everyRow.label, mountedRow.label },
+    { dropdown, unlearnedBox, everySlider, mountedBox })
 
   local _, class = UnitClass("player")
   if class == "DRUID" then AddFormSection() end
@@ -1142,6 +1169,7 @@ SlashCmdList.ALWAYSTRACKING = function(input)
       charDB.alternate, charDB.alternateWith = true, key
     end
     ChangeAlternate()
+    RefreshPanel()
     if charDB.alternate then PrintStatus() else Print(L["alternating off."]) end
   elseif cmd == "interval" then
     local minutes = tonumber(arg)

@@ -35,7 +35,8 @@ druids:
 - **Checks**: how often to check, how long to wait after resurrection, and whether to replace
   another tracking.
 - **Alternating**: on or off for this character, the second tracking (with its own **Unlearned**
-  box), seconds between switches, and whether to alternate only while mounted.
+  box), seconds between switches, and whether to alternate only while mounted. The rest is greyed out
+  while alternating is off.
 - **Druid Forms** (druids only): pick a form, then the tracking to keep on in it, or **Main
   Tracking** to keep the one from the Tracking section.
 - **Display**: the addon's language, the chat message, and whether to show the count.
